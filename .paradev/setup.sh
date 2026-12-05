@@ -1,20 +1,24 @@
 #!/usr/bin/env bash
-# Prepares a new Paradev workspace: copies untracked local files from the main
-# checkout, installs dependencies and reserves a dev-server port.
+# Prepares a workspace: copies untracked env files from the main checkout into
+# the root, apps/api and apps/web, then reserves this workspace's port pair.
+# Safe to run more than once.
 set -euo pipefail
 
 ROOT="${SUPERSET_ROOT_PATH:-${PARADEV_ROOT_PATH:-}}"
 
-# 1. Copy untracked files (env files, Vercel link) from the main checkout.
 if [ -n "$ROOT" ] && [ "$(cd "$ROOT" && pwd -P)" != "$(pwd -P)" ]; then
   shopt -s nullglob dotglob
-  for src in "$ROOT"/.env "$ROOT"/.env.*; do
-    name="$(basename "$src")"
-    case "$name" in .env.example|.env.sample|.env.template) continue ;; esac
-    if [ -f "$src" ] && [ ! -e "$name" ]; then
-      cp "$src" "$name"
-      echo "Copied $name from main checkout"
-    fi
+  for dir in . apps/api apps/web; do
+    [ -d "$ROOT/$dir" ] || continue
+    mkdir -p "$dir"
+    for src in "$ROOT/$dir"/.env "$ROOT/$dir"/.env.*; do
+      name="$(basename "$src")"
+      case "$name" in .env.example|.env.sample|.env.template) continue ;; esac
+      if [ -f "$src" ] && [ ! -e "$dir/$name" ]; then
+        cp "$src" "$dir/$name"
+        echo "Copied $dir/$name from main checkout"
+      fi
+    done
   done
   if [ -d "$ROOT/.vercel" ] && [ ! -e .vercel ]; then
     cp -R "$ROOT/.vercel" .vercel
@@ -22,18 +26,12 @@ if [ -n "$ROOT" ] && [ "$(cd "$ROOT" && pwd -P)" != "$(pwd -P)" ]; then
   fi
   shopt -u nullglob dotglob
 else
-  echo "SUPERSET_ROOT_PATH not set or this is the main checkout; skipping file copy"
+  echo "No main checkout path set, or this is the main checkout; skipping env copy"
 fi
 
-if ! ls .env .env.local >/dev/null 2>&1; then
-  echo "Note: no .env or .env.local found. The app needs NEXT_PUBLIC_SUPABASE_URL,"
-  echo "      NEXT_PUBLIC_SUPABASE_ANON_KEY and RESEND_API_KEY. Add them to the main"
-  echo "      checkout's .env.local so future workspaces pick them up."
+# Dependencies normally come from [install]; this covers a setup re-run after a lockfile change.
+[ -d node_modules ] || pnpm install --frozen-lockfile
+
+if [ "${SUPERSET_ENV:-local}" = "local" ]; then
+  echo "Ports for this workspace: web $(node .paradev/port.mjs get web), api $(node .paradev/port.mjs get api)"
 fi
-
-# 2. Install dependencies from the lockfile.
-npm ci --no-audit --no-fund
-
-# 3. Reserve this workspace's dev-server port.
-PORT="$(node .paradev/port.mjs get)"
-echo "Dev server port for this workspace: $PORT"

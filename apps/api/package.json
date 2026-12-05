@@ -1,0 +1,25 @@
+{
+  "name": "@wokka/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Backend service. The only thing that talks to the database, AI model, WhatsApp, Paystack and the KYC provider.",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --clear-screen=false src/server.ts",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.11",
+    "@wokka/contracts": "workspace:*",
+    "@wokka/core": "workspace:*",
+    "hono": "4.13.23"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

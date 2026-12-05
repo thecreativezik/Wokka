@@ -1,0 +1,21 @@
+{
+  "name": "@wokka/channels",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Channel adapters (WhatsApp now, Telegram later) that normalise messages for the channel-neutral core.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@wokka/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

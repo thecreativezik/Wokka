@@ -1,0 +1,19 @@
+{
+  "name": "@wokka/db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Typed Supabase client, generated database types and seed helpers. Migrations live in /supabase.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
