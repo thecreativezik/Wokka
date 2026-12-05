@@ -24,7 +24,11 @@ pnpm dev         # all dev servers; in Paradev use the Run button (ports from .p
 pnpm typecheck
 pnpm test
 pnpm check       # Biome lint + format check (pnpm fix to apply)
+pnpm --filter @wokka/db check:migrations   # apply migrations + seed to a throwaway Postgres 17 and run RLS/state-machine checks (no Docker)
 ```
 
 Dev servers read `WEB_PORT` and `API_PORT`. The web app reaches the API at `NEXT_PUBLIC_API_URL`.
 Amounts are integer pesewas everywhere.
+
+Database: migrations in `supabase/migrations`, local seed in `supabase/seed.sql` (placeholder prices),
+Supabase CLI config in `supabase/config.jsonc` (`pnpm supabase ...`). `supabase start` needs Docker.

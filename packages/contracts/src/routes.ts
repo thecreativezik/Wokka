@@ -1,0 +1,227 @@
+import { z } from "zod";
+import {
+  MeResponse,
+  RefreshBody,
+  RequestOtpBody,
+  RequestOtpResponse,
+  Session,
+  UpdateMeBody,
+  VerifyOtpBody,
+} from "./auth";
+import { CatalogueQuery, CatalogueResponse } from "./catalogue";
+import { Id } from "./common";
+import { HealthResponse } from "./health";
+import {
+  CancelJobBody,
+  CreateJobBody,
+  JobDetail,
+  ListJobsQuery,
+  ListJobsResponse,
+  PayJobBody,
+  PayJobResponse,
+} from "./jobs";
+import { QuoteRequest, QuoteResponse } from "./quotes";
+import { CreateSiteBody, ListSitesResponse, Site, UpdateSiteBody } from "./sites";
+
+export type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
+
+export interface RouteDef {
+  method: HttpMethod;
+  /** Express-style path; `:name` segments are described by `params`. */
+  path: string;
+  /** "user" routes need `Authorization: Bearer <accessToken>`. */
+  auth: "public" | "user";
+  summary: string;
+  params?: z.ZodObject;
+  query?: z.ZodType;
+  body?: z.ZodType;
+  response: z.ZodType;
+  /** HTTP status on success. */
+  status: 200 | 201 | 202 | 204;
+  /** false = contract agreed, endpoint not built yet. Build against a mock. */
+  live: boolean;
+}
+
+const BusinessParams = z.object({ businessId: Id });
+const SiteParams = z.object({ siteId: Id });
+const JobParams = z.object({ jobId: Id });
+
+/**
+ * Every apps/api endpoint. This is the handshake between backend and frontend: the backend
+ * adds or changes an entry first, the frontend builds its client and mocks from it.
+ */
+export const routes = {
+  health: {
+    method: "GET",
+    path: "/health",
+    auth: "public",
+    summary: "Liveness check",
+    response: HealthResponse,
+    status: 200,
+    live: true,
+  },
+
+  // ---------- auth ----------
+  requestOtp: {
+    method: "POST",
+    path: "/auth/otp",
+    auth: "public",
+    summary: "Send a one-time login code to a phone number on WhatsApp",
+    body: RequestOtpBody,
+    response: RequestOtpResponse,
+    status: 202,
+    live: false,
+  },
+  verifyOtp: {
+    method: "POST",
+    path: "/auth/verify",
+    auth: "public",
+    summary: "Exchange the code for a session",
+    body: VerifyOtpBody,
+    response: Session,
+    status: 200,
+    live: false,
+  },
+  refreshSession: {
+    method: "POST",
+    path: "/auth/refresh",
+    auth: "public",
+    summary: "Swap a refresh token for a new session",
+    body: RefreshBody,
+    response: Session,
+    status: 200,
+    live: false,
+  },
+  me: {
+    method: "GET",
+    path: "/me",
+    auth: "user",
+    summary: "The logged-in user, their businesses, agencies and tasker record",
+    response: MeResponse,
+    status: 200,
+    live: false,
+  },
+  updateMe: {
+    method: "PATCH",
+    path: "/me",
+    auth: "user",
+    summary: "Update the logged-in user's name",
+    body: UpdateMeBody,
+    response: MeResponse,
+    status: 200,
+    live: false,
+  },
+
+  // ---------- catalogue and pricing ----------
+  catalogue: {
+    method: "GET",
+    path: "/catalogue",
+    auth: "public",
+    summary: "Enabled zones and categories with the active rate card",
+    query: CatalogueQuery,
+    response: CatalogueResponse,
+    status: 200,
+    live: false,
+  },
+  quote: {
+    method: "POST",
+    path: "/quotes",
+    auth: "user",
+    summary: "Price a job from the rate card without booking it",
+    body: QuoteRequest,
+    response: QuoteResponse,
+    status: 200,
+    live: false,
+  },
+
+  // ---------- sites ----------
+  listSites: {
+    method: "GET",
+    path: "/businesses/:businessId/sites",
+    auth: "user",
+    summary: "A business's sites",
+    params: BusinessParams,
+    response: ListSitesResponse,
+    status: 200,
+    live: false,
+  },
+  createSite: {
+    method: "POST",
+    path: "/businesses/:businessId/sites",
+    auth: "user",
+    summary: "Add a site to a business",
+    params: BusinessParams,
+    body: CreateSiteBody,
+    response: Site,
+    status: 201,
+    live: false,
+  },
+  updateSite: {
+    method: "PATCH",
+    path: "/sites/:siteId",
+    auth: "user",
+    summary: "Edit a site",
+    params: SiteParams,
+    body: UpdateSiteBody,
+    response: Site,
+    status: 200,
+    live: false,
+  },
+
+  // ---------- jobs ----------
+  listJobs: {
+    method: "GET",
+    path: "/jobs",
+    auth: "user",
+    summary: "Jobs the user can see, newest scheduled first; filter by business and status",
+    query: ListJobsQuery,
+    response: ListJobsResponse,
+    status: 200,
+    live: false,
+  },
+  getJob: {
+    method: "GET",
+    path: "/jobs/:jobId",
+    auth: "user",
+    summary: "One job with its line items and status history",
+    params: JobParams,
+    response: JobDetail,
+    status: 200,
+    live: false,
+  },
+  createJob: {
+    method: "POST",
+    path: "/jobs",
+    auth: "user",
+    summary: "Book a job; the server prices it and it waits for payment",
+    body: CreateJobBody,
+    response: JobDetail,
+    status: 201,
+    live: false,
+  },
+  payJob: {
+    method: "POST",
+    path: "/jobs/:jobId/pay",
+    auth: "user",
+    summary: "Send a mobile money prompt for a quoted job",
+    params: JobParams,
+    body: PayJobBody,
+    response: PayJobResponse,
+    status: 202,
+    live: false,
+  },
+  cancelJob: {
+    method: "POST",
+    path: "/jobs/:jobId/cancel",
+    auth: "user",
+    summary: "Cancel a job before it starts",
+    params: JobParams,
+    body: CancelJobBody,
+    response: JobDetail,
+    status: 200,
+    live: false,
+  },
+} as const satisfies Record<string, RouteDef>;
+
+export type Routes = typeof routes;
+export type RouteName = keyof Routes;

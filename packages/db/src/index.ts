@@ -1,2 +1,3 @@
-// Intentionally empty until the first feature lands here. See docs/rebuild-plan.md section 3.
+// Typed Supabase client and generated database types land here once a Supabase project
+// (or Docker for the local stack) is available to run `supabase gen types`.
 export {};
