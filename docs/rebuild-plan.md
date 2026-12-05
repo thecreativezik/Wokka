@@ -5,7 +5,7 @@ Addition from Isaac not in the strategy: build the **full web dashboard for busi
 (booking, recurring schedules, sites, team, invoices) on the web as well as on WhatsApp. Web and WhatsApp are two front doors
 to the same booking engine.
 
-Status: PROPOSED. Nothing is deleted until Isaac approves this list.
+Status: APPROVED by Isaac on 2026-12-05. Visual direction: keep the old Wokka purple and logo; everything else in the old UI goes.
 
 ## 1. Delete (the old two-sided "browse workers" MVP)
 
