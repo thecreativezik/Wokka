@@ -51,7 +51,7 @@ export default async function TaskerDashboard() {
       }
       if (subject && html) {
         console.log('Attempting to send email notification to worker:', booking.worker.email);
-        const response = await fetch('http://localhost:3000/api/booking-email', {
+        const response = await fetch(`http://localhost:${process.env.PORT ?? 3000}/api/booking-email`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ to: booking.worker.email, subject, html }),
