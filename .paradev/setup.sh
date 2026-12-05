@@ -32,6 +32,7 @@ fi
 # Dependencies normally come from [install]; this covers a setup re-run after a lockfile change.
 [ -d node_modules ] || pnpm install --frozen-lockfile
 
-if [ "${SUPERSET_ENV:-local}" = "local" ]; then
+# Anything but "cloud" is a local workspace (SUPERSET_ENV is not always "local" there).
+if [ "${SUPERSET_ENV:-}" != "cloud" ]; then
   echo "Ports for this workspace: web $(node .paradev/port.mjs get web), api $(node .paradev/port.mjs get api)"
 fi
