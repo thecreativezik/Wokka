@@ -131,4 +131,17 @@ Isaac wants web hiring as a first-class channel. The ops console follows right a
 - KYC provider: Smile ID vs Dojah
 - Seller-of-record vs escrow (legal; affects ledger design, not the first screens)
 - Product name / WhatsApp display name (needed for Meta verification)
-- Brand and visual direction for the dashboards
+- Visual direction for the dashboards: three directions to be explored with the prototype skill
+
+## 8. Decided
+
+- Brand: keep the old Wokka purple, Tailwind indigo-600 `#4F46E5` (indigo-700 on hover, indigo-500 for focus rings). The logo
+  is the text wordmark "Wokka" for now; Isaac may supply a logo file later. Nothing else carries over from the old UI.
+- UI libraries:
+  - **UI SDK** (`@ui-sdk/react` + `@ui-sdk/core`, ui-sdk.dev, Vercel, in beta): every interactive control, including forms,
+    OTP input, select/combobox, date picker, menus, dialogs, drawers, tabs, command and toast.
+  - **Tremor** (copy-in, Tailwind + Recharts): everything UI SDK lacks for dashboards: charts (area, bar, donut, spark), BarList,
+    CategoryBar, Tracker, ProgressBar, Card, Badge, Callout and Table markup. Only Tremor's display and chart components are
+    copied into `packages/ui`. Interactive controls always come from UI SDK, so the app has one interaction model.
+  - Later, when the ops console needs sorting, filtering and pagination: TanStack Table, a headless table engine, rendered
+    through Tremor's table markup.
