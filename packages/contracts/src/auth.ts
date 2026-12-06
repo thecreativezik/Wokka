@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { BusinessSummary } from "./businesses";
 import { Id, IsoDateTime, Phone } from "./common";
-import { AgencyRole, BusinessRole, TaskerStatus } from "./enums";
+import { AgencyRole, TaskerStatus } from "./enums";
 
 /** POST /auth/otp — send a one-time login code to this number on WhatsApp. */
 export const RequestOtpBody = z.object({ phone: Phone });
@@ -45,7 +46,7 @@ export type UserSummary = z.infer<typeof UserSummary>;
  */
 export const MeResponse = z.object({
   user: UserSummary.extend({ isOps: z.boolean() }),
-  businesses: z.array(z.object({ id: Id, name: z.string(), role: BusinessRole })),
+  businesses: z.array(BusinessSummary),
   agencies: z.array(z.object({ id: Id, name: z.string(), role: AgencyRole })),
   tasker: z.object({ id: Id, status: TaskerStatus }).nullable(),
 });

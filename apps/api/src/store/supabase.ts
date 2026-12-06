@@ -195,6 +195,16 @@ export function createSupabaseDataStore(config: DbConfig): DataStore {
       if (error) dbError(error);
     },
 
+    async createBusiness(user, body) {
+      const { data, error } = await createUserClient(config, user.accessToken)
+        .from("businesses")
+        .insert({ name: body.name, phone: body.phone ?? null, created_by: user.id })
+        .select("id, name")
+        .single();
+      if (error) dbError(error);
+      return { id: data.id, name: data.name, role: "owner" as const };
+    },
+
     async getSite(user, siteId): Promise<SiteRef | null> {
       const { data, error } = await createUserClient(config, user.accessToken)
         .from("sites")

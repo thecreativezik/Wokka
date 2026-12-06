@@ -24,6 +24,7 @@ pnpm dev         # all dev servers; in Paradev use the Run button (ports from .p
 pnpm typecheck
 pnpm test
 pnpm check       # Biome lint + format check (pnpm fix to apply)
+pnpm --filter @wokka/api test:integration   # API end to end against this worktree's local Supabase
 pnpm --filter @wokka/db check:migrations   # apply migrations + seed to a throwaway Postgres 17 and run RLS/state-machine checks (no Docker)
 ```
 

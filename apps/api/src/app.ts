@@ -5,6 +5,8 @@ import { errorResponse } from "./errors";
 import { mount } from "./http";
 import { registerAuthRoutes } from "./routes/auth";
 import { registerCatalogueRoutes } from "./routes/catalogue";
+import { registerJobRoutes } from "./routes/jobs";
+import { registerSiteRoutes } from "./routes/sites";
 import type { Deps } from "./store/types";
 
 export function createApp(deps: Deps) {
@@ -26,6 +28,8 @@ export function createApp(deps: Deps) {
 
   registerAuthRoutes(app, deps);
   registerCatalogueRoutes(app, deps);
+  registerSiteRoutes(app, deps);
+  registerJobRoutes(app, deps);
 
   app.notFound((c) => c.json({ error: { code: "not_found", message: "Route not found" } }, 404));
   app.onError(errorResponse);

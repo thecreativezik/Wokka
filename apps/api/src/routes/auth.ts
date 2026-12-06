@@ -18,6 +18,8 @@ export function registerAuthRoutes(app: Hono, deps: Deps) {
 
   mount(app, deps, routes.me, ({ user }) => deps.data.getMe(user));
 
+  mount(app, deps, routes.createBusiness, ({ user, body }) => deps.data.createBusiness(user, body));
+
   mount(app, deps, routes.updateMe, async ({ user, body }) => {
     await deps.data.updateMe(user, body);
     return deps.data.getMe(user);

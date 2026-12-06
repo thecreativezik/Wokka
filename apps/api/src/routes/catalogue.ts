@@ -1,11 +1,10 @@
 import { type CatalogueResponse, type QuoteResponse, routes } from "@wokka/contracts";
-import { assertBookable, itemsForZone, priceJob, QUOTE_TTL_MINUTES } from "@wokka/core";
+import { itemsForZone } from "@wokka/core";
 import type { Hono } from "hono";
-import { HttpError, notFound } from "../errors";
+import { HttpError } from "../errors";
 import { mount } from "../http";
 import type { Deps } from "../store/types";
-
-const ghs = (amount: number) => ({ amount, currency: "GHS" as const });
+import { ghs, priceForSite, toQuoteLines } from "./pricing";
 
 export function registerCatalogueRoutes(app: Hono, deps: Deps) {
   mount(app, deps, routes.catalogue, async ({ query }): Promise<CatalogueResponse> => {
@@ -43,39 +42,14 @@ export function registerCatalogueRoutes(app: Hono, deps: Deps) {
   });
 
   mount(app, deps, routes.quote, async ({ user, body }): Promise<QuoteResponse> => {
-    const site = await deps.data.getSite(user, body.siteId);
-    if (!site) throw notFound("Site");
-    if (!site.zoneId) {
-      throw new HttpError(
-        422,
-        "site_not_in_zone",
-        "This site hasn't been placed in a service area yet.",
-      );
-    }
-    const now = deps.now();
-    assertBookable(new Date(body.scheduledStart), now);
-
-    const card = await deps.data.loadRateCard();
-    const priced = priceJob(card, {
-      categoryCode: body.categoryCode,
-      zoneId: site.zoneId,
-      items: body.items,
-    });
-
+    const { priced, expiresAt } = await priceForSite(deps, user, body);
     return {
       rateCardId: priced.rateCardId,
       categoryCode: priced.categoryCode,
       zoneId: priced.zoneId,
-      lines: priced.lines.map((l) => ({
-        rateItemId: l.rateItemId,
-        description: l.description,
-        unit: l.unit,
-        quantity: l.quantity,
-        unitPrice: ghs(l.unitPricePesewas),
-        total: ghs(l.totalPesewas),
-      })),
+      lines: toQuoteLines(priced),
       total: ghs(priced.totalPesewas),
-      expiresAt: new Date(now.getTime() + QUOTE_TTL_MINUTES * 60_000).toISOString(),
+      expiresAt,
     };
   });
 }

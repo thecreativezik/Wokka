@@ -1200,6 +1200,24 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      create_job: {
+        Args: {
+          p_actor_kind: Database["public"]["Enums"]["actor_kind"];
+          p_business_id: string;
+          p_category_id: string;
+          p_customer_notes: string;
+          p_customer_user_id: string;
+          p_lines: Json;
+          p_price_pesewas: number;
+          p_quote_expires_at: string;
+          p_rate_card_id: string;
+          p_scheduled_start: string;
+          p_site_id: string;
+          p_source: Database["public"]["Enums"]["channel_kind"];
+          p_zone_id: string;
+        };
+        Returns: string;
+      };
       transition_job: {
         Args: {
           p_actor_kind: Database["public"]["Enums"]["actor_kind"];

@@ -63,8 +63,11 @@ export const ListJobsQuery = PageQuery.extend({
     .union([JobStatus, z.array(JobStatus)])
     .transform((s) => (Array.isArray(s) ? s : [s]))
     .optional(),
+  /** Inclusive start, exclusive end, on scheduledStart. */
   from: z.iso.datetime({ offset: true }).optional(),
   to: z.iso.datetime({ offset: true }).optional(),
+  /** "asc" for upcoming work, "desc" (default) for history. */
+  order: z.enum(["asc", "desc"]).default("desc"),
 });
 export type ListJobsQuery = z.infer<typeof ListJobsQuery>;
 

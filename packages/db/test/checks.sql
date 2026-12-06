@@ -158,7 +158,7 @@ commit;
 begin;
 set local role anon;
 do $$ begin
-  assert (select count(*) from public.zones) = 5, 'anon sees enabled zones only';
+  assert (select count(*) from public.zones) = 8, 'zones are public, enabled or not';
   assert (select count(*) from public.rate_items) = 11, 'anon sees the active rate card';
   assert (select count(*) from public.jobs) = 0, 'anon sees no jobs';
   assert (select count(*) from public.profiles) = 0, 'anon sees no profiles';
@@ -188,5 +188,46 @@ do $$ begin
   assert not exists (select 1 from public.ledger_transactions where id = '00000000-0000-0000-0000-00000000e002'),
     'unbalanced transaction rolled back';
 end $$;
+
+-- ---------- booking ----------
+do $$
+declare
+  v_site uuid := '00000000-0000-0000-0000-00000000b002';
+  v_cat uuid := (select id from public.service_categories where code = 'cleaning_regular');
+  v_zone uuid := (select id from public.zones where code = 'osu');
+  v_card uuid := (select id from public.rate_cards where status = 'active');
+  v_item uuid := (select id from public.rate_items where code = 'standard_room');
+  v_job uuid;
+begin
+  v_job := public.create_job(
+    '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-00000000b001', v_site, v_cat, v_zone,
+    now() + interval '2 days', v_card, 12000, now() + interval '1 hour', 'Gate code 1234', 'web', 'business_member',
+    jsonb_build_array(jsonb_build_object('rate_item_id', v_item, 'description', 'Room', 'unit', 'per_room',
+      'quantity', 2, 'unit_price_pesewas', 6000, 'total_pesewas', 12000)));
+  assert (select status from public.jobs where id = v_job) = 'quoted', 'booked job is quoted';
+  assert (select count(*) from public.job_line_items where job_id = v_job) = 1, 'line items saved';
+  assert (select actor_kind::text || '/' || reason from public.job_events where job_id = v_job) = 'business_member/booked',
+    'booking logged with actor';
+
+  perform pg_temp.expect_error(format($q$select public.create_job(
+    '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-00000000b001', %L, %L, %L,
+    now() + interval '2 days', %L, 99999, now(), null, 'web', 'customer',
+    jsonb_build_array(jsonb_build_object('rate_item_id', %L, 'description', 'Room', 'unit', 'per_room',
+      'quantity', 2, 'unit_price_pesewas', 6000, 'total_pesewas', 12000)))$q$, v_site, v_cat, v_zone, v_card, v_item),
+    '%line items total%');
+  perform pg_temp.expect_error(format($q$select public.create_job(
+    '00000000-0000-0000-0000-0000000000c1', null, %L, %L, %L, now() + interval '2 days', %L, 12000, now(), null,
+    'web', 'customer', '[{}]'::jsonb)$q$, v_site, v_cat, v_zone, v_card),
+    '%does not belong to business%');
+end $$;
+
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
+do $$ begin
+  perform pg_temp.expect_error($q$select public.create_job(null, null, null, null, null, null, null, null, null, null, null, null, null)$q$,
+    'permission denied%');
+end $$;
+commit;
 
 \echo 'ALL CHECKS PASSED'

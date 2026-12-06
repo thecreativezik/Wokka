@@ -8,6 +8,7 @@ import {
   UpdateMeBody,
   VerifyOtpBody,
 } from "./auth";
+import { BusinessSummary, CreateBusinessBody } from "./businesses";
 import { CatalogueQuery, CatalogueResponse } from "./catalogue";
 import { Id } from "./common";
 import { HealthResponse } from "./health";
@@ -134,6 +135,18 @@ export const routes = {
     live: true,
   },
 
+  // ---------- businesses ----------
+  createBusiness: {
+    method: "POST",
+    path: "/businesses",
+    auth: "user",
+    summary: "Create a business; the caller becomes its owner",
+    body: CreateBusinessBody,
+    response: BusinessSummary,
+    status: 201,
+    live: true,
+  },
+
   // ---------- sites ----------
   listSites: {
     method: "GET",
@@ -143,7 +156,7 @@ export const routes = {
     params: BusinessParams,
     response: ListSitesResponse,
     status: 200,
-    live: false,
+    live: true,
   },
   createSite: {
     method: "POST",
@@ -154,7 +167,7 @@ export const routes = {
     body: CreateSiteBody,
     response: Site,
     status: 201,
-    live: false,
+    live: true,
   },
   updateSite: {
     method: "PATCH",
@@ -165,7 +178,7 @@ export const routes = {
     body: UpdateSiteBody,
     response: Site,
     status: 200,
-    live: false,
+    live: true,
   },
 
   // ---------- jobs ----------
@@ -173,11 +186,11 @@ export const routes = {
     method: "GET",
     path: "/jobs",
     auth: "user",
-    summary: "Jobs the user can see, newest scheduled first; filter by business and status",
+    summary: "Jobs the user can see, by scheduled start; filter by business, status and dates",
     query: ListJobsQuery,
     response: ListJobsResponse,
     status: 200,
-    live: false,
+    live: true,
   },
   getJob: {
     method: "GET",
@@ -187,7 +200,7 @@ export const routes = {
     params: JobParams,
     response: JobDetail,
     status: 200,
-    live: false,
+    live: true,
   },
   createJob: {
     method: "POST",
@@ -197,7 +210,7 @@ export const routes = {
     body: CreateJobBody,
     response: JobDetail,
     status: 201,
-    live: false,
+    live: true,
   },
   payJob: {
     method: "POST",
@@ -219,7 +232,7 @@ export const routes = {
     body: CancelJobBody,
     response: JobDetail,
     status: 200,
-    live: false,
+    live: true,
   },
 } as const satisfies Record<string, RouteDef>;
 

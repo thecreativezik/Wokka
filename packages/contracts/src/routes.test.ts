@@ -23,22 +23,8 @@ describe("route registry", () => {
 });
 
 describe("live routes", () => {
-  it("are the ones apps/api serves today", () => {
-    const live = all
-      .filter(([, r]) => r.live)
-      .map(([name]) => name)
-      .sort();
-    expect(live).toEqual(
-      [
-        "catalogue",
-        "health",
-        "me",
-        "quote",
-        "refreshSession",
-        "requestOtp",
-        "updateMe",
-        "verifyOtp",
-      ].sort(),
-    );
+  it("cover everything except payments, which are still to come", () => {
+    const pending = all.filter(([, r]) => !r.live).map(([name]) => name);
+    expect(pending).toEqual(["payJob"]);
   });
 });

@@ -1,4 +1,6 @@
 import { loadConfig } from "./config";
+import { createSupabaseJobsStore } from "./store/jobs";
+import { createSupabaseSitesStore } from "./store/sites";
 import { createSupabaseAuthStore, createSupabaseDataStore } from "./store/supabase";
 import type { Deps } from "./store/types";
 
@@ -13,6 +15,8 @@ export function depsFromEnv(): Deps {
   return {
     auth: createSupabaseAuthStore(db),
     data: createSupabaseDataStore(db),
+    sites: createSupabaseSitesStore(db),
+    jobs: createSupabaseJobsStore(db),
     now: () => new Date(),
     webOrigins: config.WEB_ORIGIN.split(",")
       .map((o) => o.trim())
