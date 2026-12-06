@@ -16,6 +16,8 @@ const Env = z.object({
   PAYMENT_EMAIL_DOMAIN: z.string().default("customers.wokka.invalid"),
   /** "1" or "0". Defaults on outside production. Refused in production. */
   DEMO_MODE: z.enum(["0", "1"]).optional(),
+  /** "1": in demo mode, still send payments to Paystack (test keys). Otherwise demo pays are simulated. */
+  DEMO_REAL_PAYMENTS: z.enum(["0", "1"]).optional(),
   /** Set by Vercel: "production" | "preview" | "development". */
   VERCEL_ENV: z.string().optional(),
 });
@@ -48,4 +50,17 @@ export function demoModeEnabled(
     return false;
   }
   return config.DEMO_MODE !== "0";
+}
+
+/**
+ * Which payment provider to use. Demo mode simulates payments even when a Paystack key is
+ * present (a key in .env.local shouldn't silently turn the demo into real charges), unless
+ * DEMO_REAL_PAYMENTS=1 asks for Paystack test calls explicitly.
+ */
+export function paymentProvider(
+  config: Pick<Config, "PAYSTACK_SECRET_KEY" | "DEMO_REAL_PAYMENTS">,
+  demoMode: boolean,
+): "paystack" | "demo" | "none" {
+  if (demoMode && config.DEMO_REAL_PAYMENTS !== "1") return "demo";
+  return config.PAYSTACK_SECRET_KEY ? "paystack" : "none";
 }

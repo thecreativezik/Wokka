@@ -1,4 +1,4 @@
-import { demoModeEnabled, loadConfig } from "./config";
+import { demoModeEnabled, loadConfig, paymentProvider } from "./config";
 import { createDemoAuthStore } from "./demo/auth";
 import { createDemoGateway } from "./demo/gateway";
 import {
@@ -30,12 +30,13 @@ export function depsFromEnv(): Deps {
   const realAuth = createSupabaseAuthStore(db);
 
   let gateway: PaymentGateway | null = null;
-  if (config.PAYSTACK_SECRET_KEY) {
+  const provider = paymentProvider(config, demoMode);
+  if (provider === "paystack" && config.PAYSTACK_SECRET_KEY) {
     gateway = createPaystackGateway({
       secretKey: config.PAYSTACK_SECRET_KEY,
       webhookSecret: config.PAYSTACK_WEBHOOK_SECRET,
     });
-  } else if (demoMode) {
+  } else if (provider === "demo") {
     gateway = createDemoGateway({
       now,
       approveAfterSeconds: DEMO_APPROVE_AFTER_SECONDS,

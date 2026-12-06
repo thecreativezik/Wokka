@@ -1,6 +1,6 @@
 import { AppConfig, JobPhoto } from "@wokka/contracts";
 import { describe, expect, it } from "vitest";
-import { demoModeEnabled } from "../config";
+import { demoModeEnabled, paymentProvider } from "../config";
 import type { PaymentRecord } from "../store/types";
 import { testApp } from "../test-support";
 import { createDemoGateway } from "./gateway";
@@ -22,6 +22,15 @@ describe("demo mode switch", () => {
     expect(() =>
       demoModeEnabled({ NODE_ENV: "development", VERCEL_ENV: "production", DEMO_MODE: "1" }),
     ).toThrow();
+  });
+
+  it("simulates payments in demo mode even when a Paystack key is configured", () => {
+    const key = { PAYSTACK_SECRET_KEY: "sk_test_x" };
+    expect(paymentProvider(key, true)).toBe("demo");
+    expect(paymentProvider({ ...key, DEMO_REAL_PAYMENTS: "1" }, true)).toBe("paystack");
+    expect(paymentProvider(key, false)).toBe("paystack");
+    expect(paymentProvider({}, false)).toBe("none");
+    expect(paymentProvider({ DEMO_REAL_PAYMENTS: "1" }, true)).toBe("none");
   });
 
   it("GET /config reports it, and demo routes don't exist when it's off", async () => {
