@@ -68,10 +68,18 @@ export async function requestCode(
       message: "Enter a Ghana mobile number, like 024 123 4567.",
       fields: { phone: "Enter a Ghana mobile number, like 024 123 4567." },
     };
-  return run(async () => {
-    const res = await api("requestOtp", { body: { phone } });
-    return { phone, retryAfterSeconds: res.retryAfterSeconds };
+  const res = await run(async () => {
+    const r = await api("requestOtp", { body: { phone } });
+    return { phone, retryAfterSeconds: r.retryAfterSeconds };
   }, false);
+  if (!res.ok && (res.code === "otp_failed" || res.code === "login_unavailable")) {
+    const message =
+      process.env.NODE_ENV === "production"
+        ? "We can't send login codes right now. Please try again in a few minutes."
+        : "Login codes can't be sent from this test setup yet. Use a test number: 020 000 0001, 020 000 0002 or 020 000 0003, with code 123456.";
+    return { ...res, message, fields: { phone: message } };
+  }
+  return res;
 }
 
 export async function verifyCode(phone: string, code: string): Promise<Result<true>> {
