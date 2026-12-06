@@ -8,6 +8,12 @@ const Env = z.object({
   }),
   SUPABASE_PUBLISHABLE_KEY: z.string().min(1, "SUPABASE_PUBLISHABLE_KEY is missing."),
   SUPABASE_SECRET_KEY: z.string().min(1, "SUPABASE_SECRET_KEY is missing."),
+  /** Optional: without it, pay endpoints answer 503 payments_unavailable. */
+  PAYSTACK_SECRET_KEY: z.string().startsWith("sk_").optional(),
+  /** Optional whsec_ secret for Paystack's timestamped webhook signature. */
+  PAYSTACK_WEBHOOK_SECRET: z.string().optional(),
+  /** Paystack needs an email per customer; we don't collect them, so we send <phone>@this. */
+  PAYMENT_EMAIL_DOMAIN: z.string().default("customers.wokka.invalid"),
 });
 
 export type Config = z.infer<typeof Env>;

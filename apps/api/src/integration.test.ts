@@ -10,6 +10,7 @@ import {
   JobDetail,
   ListJobsResponse,
   ListSitesResponse,
+  Payment,
   QuoteResponse,
   Session,
   Site,
@@ -17,11 +18,17 @@ import {
 import { beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "./app";
 import { depsFromEnv } from "./deps";
+import { fakeGateway } from "./test-support";
 
 const enabled = Boolean(process.env.SUPABASE_URL);
 
 describe.skipIf(!enabled)("API against local Supabase", () => {
-  const app = enabled ? createApp(depsFromEnv()) : null;
+  // Real database, fake payment provider (the Paystack account can't charge GHS yet).
+  const provider = fakeGateway();
+  let clock = new Date();
+  const app = enabled
+    ? createApp({ ...depsFromEnv(), gateway: provider.gateway, now: () => clock })
+    : null;
   const call = async (method: string, path: string, body?: unknown, token?: string) => {
     if (!app) throw new Error("integration tests need SUPABASE_URL");
     return app.request(path, {
@@ -173,5 +180,56 @@ describe.skipIf(!enabled)("API against local Supabase", () => {
       const sorted = [...starts].sort();
       expect(starts).toEqual(order === "asc" ? sorted : sorted.reverse());
     }
+  });
+
+  it("takes a mobile money payment and marks the job paid", async () => {
+    clock = new Date();
+    const request = {
+      categoryCode: "cleaning_regular",
+      siteId: site.id,
+      scheduledStart: start(5),
+      items,
+    };
+    const job = JobDetail.parse(await (await call("POST", "/jobs", request, owner)).json());
+
+    const pay = { method: "mobile_money", phone: "+233551234987", network: "mtn" };
+    const res = await call("POST", `/jobs/${job.id}/pay`, pay, owner);
+    expect(res.status).toBe(202);
+    const payment = Payment.parse(await res.json());
+    expect(payment).toMatchObject({
+      status: "pending",
+      nextAction: "approve_on_phone",
+      amount: job.total,
+    });
+    expect((await call("GET", `/payments/${payment.id}`, undefined, stranger)).status).toBe(404);
+    expect((await call("POST", `/jobs/${job.id}/pay`, pay, stranger)).status).toBe(404);
+
+    clock = new Date(clock.getTime() + 10_000);
+    provider.nextVerify = {
+      status: "succeeded",
+      amountPesewas: job.total?.amount ?? 0,
+      currency: "GHS",
+      feePesewas: 507,
+      paidAt: clock.toISOString(),
+      message: "Approved",
+      raw: { gateway_response: "Approved" },
+    };
+    const polled = Payment.parse(
+      await (await call("GET", `/payments/${payment.id}`, undefined, owner)).json(),
+    );
+    expect(polled.status).toBe("succeeded");
+
+    const paid = JobDetail.parse(
+      await (await call("GET", `/jobs/${job.id}`, undefined, owner)).json(),
+    );
+    expect(paid.status).toBe("paid");
+    expect(paid.events.at(-1)).toMatchObject({
+      fromStatus: "quoted",
+      toStatus: "paid",
+      actorKind: "system",
+    });
+
+    const cancel = await call("POST", `/jobs/${job.id}/cancel`, { reason: "changed mind" }, owner);
+    expect(cancel.status).toBe(422);
   });
 });

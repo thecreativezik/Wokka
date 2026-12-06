@@ -8,12 +8,16 @@ import type {
   ListJobsQuery,
   ListJobsResponse,
   MeResponse,
+  Payment,
+  PaymentNextAction,
+  PaymentStatus,
   Session,
   Site,
   UpdateMeBody,
   UpdateSiteBody,
 } from "@wokka/contracts";
 import type { PricedJob, RateCardSnapshot } from "@wokka/core";
+import type { PaymentGateway } from "../payments/gateway";
 
 /** The logged-in caller. accessToken is passed on so database reads run under RLS. */
 export interface AuthUser {
@@ -87,11 +91,67 @@ export interface JobsStore {
   ): Promise<void>;
 }
 
+export interface JobForPayment {
+  id: string;
+  ref: string;
+  status: JobStatus;
+  pricePesewas: number | null;
+  quoteExpiresAt: string | null;
+  siteId: string;
+  businessId: string | null;
+  customerUserId: string;
+  categoryCode: string;
+  scheduledStart: string;
+  lines: { rateItemId: string; quantity: number }[];
+}
+
+export interface NewPayment {
+  jobId: string;
+  businessId: string | null;
+  payerUserId: string;
+  reference: string;
+  amountPesewas: number;
+}
+
+/** Payment plus the provider reference, which never leaves the API. */
+export type PaymentRecord = Payment & { reference: string };
+
+export interface PaymentResultInput {
+  status: PaymentStatus;
+  amountPesewas: number;
+  feePesewas: number | null;
+  paidAt: string | null;
+  message: string | null;
+  raw: unknown;
+}
+
+export interface PaymentsStore {
+  getJobForPayment(user: AuthUser, jobId: string): Promise<JobForPayment | null>;
+  extendQuote(jobId: string, expiresAt: string): Promise<void>;
+  /** A pending attempt for this job created after `since`, to avoid double charges. */
+  findRecentPending(jobId: string, since: Date): Promise<PaymentRecord | null>;
+  create(payment: NewPayment): Promise<PaymentRecord>;
+  setNextStep(
+    reference: string,
+    step: { nextAction: PaymentNextAction | null; displayText: string | null },
+  ): Promise<PaymentRecord>;
+  /** A payment the user can see (RLS), or null. */
+  get(user: AuthUser, paymentId: string): Promise<PaymentRecord | null>;
+  getByReference(reference: string): Promise<PaymentRecord | null>;
+  /** Applies a provider verdict atomically (ledger, job status). Idempotent. */
+  applyResult(reference: string, result: PaymentResultInput): Promise<PaymentRecord>;
+}
+
 export interface Deps {
   auth: AuthStore;
   data: DataStore;
   sites: SitesStore;
   jobs: JobsStore;
+  payments: PaymentsStore;
+  /** null when no payment provider is configured: pay endpoints answer 503. */
+  gateway: PaymentGateway | null;
+  /** Domain for the placeholder emails Paystack requires (we don't collect emails). */
+  paymentEmailDomain: string;
   now: () => Date;
   webOrigins: string[];
   /** Validate responses against the contract (on outside production). */

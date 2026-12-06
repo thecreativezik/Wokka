@@ -5,6 +5,7 @@ export * from "./common";
 export * from "./enums";
 export * from "./health";
 export * from "./jobs";
+export * from "./payments";
 export * from "./quotes";
 export * from "./routes";
 export * from "./sites";

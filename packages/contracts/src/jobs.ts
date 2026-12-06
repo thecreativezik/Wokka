@@ -7,9 +7,9 @@ import {
   IncidentStatus,
   JobStatus,
   MomoNetwork,
-  PaymentStatus,
   PhotoKind,
 } from "./enums";
+import { Payment } from "./payments";
 import { QuoteItemInput, QuoteLine } from "./quotes";
 
 /** What a customer sees about the person doing the job. */
@@ -132,12 +132,11 @@ export const PayJobBody = z.object({
 });
 export type PayJobBody = z.infer<typeof PayJobBody>;
 
-export const PayJobResponse = z.object({
-  paymentId: Id,
-  status: PaymentStatus,
-  /** Show this to the payer, e.g. "Approve the prompt on your phone". */
-  displayText: z.string(),
-});
+/**
+ * Same shape as GET /payments/:paymentId. Paying again within 3 minutes of a pending attempt
+ * returns that attempt instead of charging twice.
+ */
+export const PayJobResponse = Payment;
 export type PayJobResponse = z.infer<typeof PayJobResponse>;
 
 /** POST /jobs/:jobId/cancel */

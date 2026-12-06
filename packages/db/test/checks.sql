@@ -230,4 +230,41 @@ do $$ begin
 end $$;
 commit;
 
+-- ---------- payments ----------
+do $$
+declare
+  v_job uuid := (select id from public.jobs where customer_notes = 'Gate code 1234');
+  v_pay public.payments;
+begin
+  insert into public.payments (job_id, business_id, payer_user_id, provider_reference, method, amount_pesewas)
+  values (v_job, '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-0000000000b1', 'ref-ok', 'mobile_money', 12000),
+         (v_job, '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-0000000000b1', 'ref-late', 'mobile_money', 12000),
+         (v_job, '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-0000000000b1', 'ref-fail', 'mobile_money', 12000);
+
+  v_pay := public.apply_payment_result('ref-fail', 'failed', 12000, null, null, 'Declined', '{}');
+  assert v_pay.status = 'failed' and v_pay.failure_reason = 'Declined', 'failure recorded';
+  assert (select status from public.jobs where id = v_job) = 'quoted', 'failure leaves the job quoted';
+
+  v_pay := public.apply_payment_result('ref-ok', 'succeeded', 12000, 234, now(), null, '{"id":1}');
+  assert v_pay.status = 'succeeded' and not v_pay.needs_review, 'success recorded';
+  assert (select status from public.jobs where id = v_job) = 'paid', 'job moved to paid';
+  assert (select reason from public.job_events where job_id = v_job and to_status = 'paid') = 'payment received', 'logged';
+  assert (select sum(e.amount_pesewas) from public.ledger_entries e
+          join public.ledger_accounts a on a.id = e.account_id
+          join public.ledger_transactions t on t.id = e.transaction_id
+          where a.code = 'customer_prepayments' and t.payment_id = v_pay.id) = -12000, 'prepayment credited';
+  assert (select sum(e.amount_pesewas) from public.ledger_entries e
+          join public.ledger_accounts a on a.id = e.account_id
+          join public.ledger_transactions t on t.id = e.transaction_id
+          where a.code = 'processor_fees' and t.payment_id = v_pay.id) = 234, 'fee expensed';
+
+  -- Retried webhook: no second ledger posting.
+  v_pay := public.apply_payment_result('ref-ok', 'succeeded', 12000, 234, now(), null, '{}');
+  assert (select count(*) from public.ledger_transactions where payment_id = v_pay.id) = 1, 'idempotent';
+
+  -- A second payment for an already-paid job is kept but flagged for a refund.
+  v_pay := public.apply_payment_result('ref-late', 'succeeded', 12000, 234, now(), null, '{}');
+  assert v_pay.needs_review and v_pay.review_reason like '%while the job was paid%', 'double payment flagged';
+end $$;
+
 \echo 'ALL CHECKS PASSED'

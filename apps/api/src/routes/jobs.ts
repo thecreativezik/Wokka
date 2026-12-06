@@ -7,7 +7,11 @@ import type { AuthUser, Deps, JobRef } from "../store/types";
 import { priceForSite } from "./pricing";
 
 /** The customer who booked, or any member of the job's business. Never the tasker. */
-async function bookerRole(deps: Deps, user: AuthUser, job: JobRef) {
+export async function bookerRole(
+  deps: Deps,
+  user: AuthUser,
+  job: Pick<JobRef, "businessId" | "customerUserId">,
+) {
   if (job.businessId) {
     return (await deps.jobs.isBusinessMember(user, job.businessId))
       ? ("business_member" as const)

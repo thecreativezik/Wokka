@@ -25,6 +25,6 @@ describe("route registry", () => {
 describe("live routes", () => {
   it("cover everything except the endpoints still to come", () => {
     const pending = all.filter(([, r]) => !r.live).map(([name]) => name);
-    expect(pending).toEqual(["payJob", "confirmJob", "reportIssue"]);
+    expect(pending).toEqual(["confirmJob", "reportIssue"]);
   });
 });

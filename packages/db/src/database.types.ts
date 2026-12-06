@@ -654,15 +654,20 @@ export type Database = {
           amount_pesewas: number;
           business_id: string | null;
           created_at: string;
+          display_text: string | null;
+          failure_reason: string | null;
           fee_pesewas: number | null;
           id: string;
           job_id: string | null;
           method: string | null;
+          needs_review: boolean;
+          next_action: string | null;
           paid_at: string | null;
           payer_user_id: string | null;
           provider: string;
           provider_reference: string;
           raw: Json | null;
+          review_reason: string | null;
           status: Database["public"]["Enums"]["payment_status"];
           updated_at: string;
         };
@@ -671,15 +676,20 @@ export type Database = {
           amount_pesewas: number;
           business_id?: string | null;
           created_at?: string;
+          display_text?: string | null;
+          failure_reason?: string | null;
           fee_pesewas?: number | null;
           id?: string;
           job_id?: string | null;
           method?: string | null;
+          needs_review?: boolean;
+          next_action?: string | null;
           paid_at?: string | null;
           payer_user_id?: string | null;
           provider?: string;
           provider_reference: string;
           raw?: Json | null;
+          review_reason?: string | null;
           status?: Database["public"]["Enums"]["payment_status"];
           updated_at?: string;
         };
@@ -687,15 +697,20 @@ export type Database = {
           amount_pesewas?: number;
           business_id?: string | null;
           created_at?: string;
+          display_text?: string | null;
+          failure_reason?: string | null;
           fee_pesewas?: number | null;
           id?: string;
           job_id?: string | null;
           method?: string | null;
+          needs_review?: boolean;
+          next_action?: string | null;
           paid_at?: string | null;
           payer_user_id?: string | null;
           provider?: string;
           provider_reference?: string;
           raw?: Json | null;
+          review_reason?: string | null;
           status?: Database["public"]["Enums"]["payment_status"];
           updated_at?: string;
         };
@@ -1200,6 +1215,44 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      apply_payment_result: {
+        Args: {
+          p_amount_pesewas: number;
+          p_fee_pesewas: number;
+          p_message: string;
+          p_paid_at: string;
+          p_raw: Json;
+          p_reference: string;
+          p_status: Database["public"]["Enums"]["payment_status"];
+        };
+        Returns: {
+          amount_pesewas: number;
+          business_id: string | null;
+          created_at: string;
+          display_text: string | null;
+          failure_reason: string | null;
+          fee_pesewas: number | null;
+          id: string;
+          job_id: string | null;
+          method: string | null;
+          needs_review: boolean;
+          next_action: string | null;
+          paid_at: string | null;
+          payer_user_id: string | null;
+          provider: string;
+          provider_reference: string;
+          raw: Json | null;
+          review_reason: string | null;
+          status: Database["public"]["Enums"]["payment_status"];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "payments";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       create_job: {
         Args: {
           p_actor_kind: Database["public"]["Enums"]["actor_kind"];

@@ -8,12 +8,15 @@ import {
 import type { RateCardSnapshot } from "@wokka/core";
 import { createApp } from "./app";
 import { HttpError } from "./errors";
+import type { ChargeResult, PaymentGateway, VerifyResult } from "./payments/gateway";
 import type {
   AuthStore,
   DataStore,
   Deps,
   JobRef,
   JobsStore,
+  PaymentRecord,
+  PaymentsStore,
   SiteRef,
   SitesStore,
 } from "./store/types";
@@ -189,6 +192,7 @@ export function fakeDeps(overrides: Partial<Deps> = {}) {
   };
 
   const jobRecords = new Map<string, JobDetail & { ref_: JobRef }>();
+  const jobLines = new Map<string, { rateItemId: string; quantity: number }[]>();
   const jobsStore: JobsStore = {
     async create(job) {
       const id = `88888888-8888-4888-8888-${String(jobRecords.size + 1).padStart(12, "0")}`;
@@ -228,6 +232,10 @@ export function fakeDeps(overrides: Partial<Deps> = {}) {
           businessId: job.businessId,
         },
       });
+      jobLines.set(
+        id,
+        job.priced.lines.map((l) => ({ rateItemId: l.rateItemId, quantity: l.quantity })),
+      );
       return id;
     },
     async list() {
@@ -254,11 +262,94 @@ export function fakeDeps(overrides: Partial<Deps> = {}) {
     },
   };
 
+  const paymentRecords = new Map<string, PaymentRecord>();
+  const byRef = (reference: string) =>
+    [...paymentRecords.values()].find((p) => p.reference === reference) ?? null;
+  const paymentsStore: PaymentsStore = {
+    async getJobForPayment(_user, jobId) {
+      const job = jobRecords.get(jobId);
+      if (!job) return null;
+      return {
+        id: job.id,
+        ref: job.ref,
+        status: job.ref_.status,
+        pricePesewas: job.total?.amount ?? null,
+        quoteExpiresAt: job.quoteExpiresAt,
+        siteId: job.site.id,
+        businessId: job.businessId,
+        customerUserId: job.ref_.customerUserId,
+        categoryCode: job.category.code,
+        scheduledStart: job.scheduledStart,
+        lines: jobLines.get(jobId) ?? [],
+      };
+    },
+    async extendQuote(jobId, expiresAt) {
+      const job = jobRecords.get(jobId);
+      if (job) job.quoteExpiresAt = expiresAt;
+    },
+    async findRecentPending(jobId, since) {
+      return (
+        [...paymentRecords.values()].find(
+          (p) => p.jobId === jobId && p.status === "pending" && new Date(p.createdAt) >= since,
+        ) ?? null
+      );
+    },
+    async create(p) {
+      const record: PaymentRecord = {
+        id: `99999999-9999-4999-8999-${String(paymentRecords.size + 1).padStart(12, "0")}`,
+        jobId: p.jobId,
+        status: "pending",
+        amount: { amount: p.amountPesewas, currency: "GHS" },
+        nextAction: null,
+        displayText: null,
+        failureReason: null,
+        paidAt: null,
+        createdAt: NOW.toISOString(),
+        reference: p.reference,
+      };
+      paymentRecords.set(record.id, record);
+      return record;
+    },
+    async setNextStep(reference, step) {
+      const p = byRef(reference);
+      if (!p) throw new Error("no such payment");
+      if (p.status === "pending") Object.assign(p, step);
+      return p;
+    },
+    async get(_user, paymentId) {
+      return paymentRecords.get(paymentId) ?? null;
+    },
+    async getByReference(reference) {
+      return byRef(reference);
+    },
+    /** Mirrors public.apply_payment_result: final states stick; success pays a quoted job. */
+    async applyResult(reference, r) {
+      const p = byRef(reference);
+      if (!p) throw new Error("no such payment");
+      if (p.status !== "pending" || r.status === "pending") return p;
+      p.status = r.status;
+      p.nextAction = null;
+      if (r.status === "succeeded") {
+        p.paidAt = r.paidAt ?? NOW.toISOString();
+        const job = p.jobId ? jobRecords.get(p.jobId) : undefined;
+        if (job && job.ref_.status === "quoted" && r.amountPesewas === p.amount.amount) {
+          job.ref_.status = "paid";
+        }
+      } else {
+        p.failureReason = r.message;
+      }
+      return p;
+    },
+  };
+
   const deps: Deps = {
     auth,
     data,
     sites: sitesStore,
     jobs: jobsStore,
+    payments: paymentsStore,
+    gateway: null,
+    paymentEmailDomain: "customers.wokka.invalid",
     now: () => NOW,
     webOrigins: ["http://localhost:3000"],
     checkResponses: true,
@@ -298,4 +389,45 @@ export function testApp(overrides: Partial<Deps> = {}) {
 /** The `error` object of an ApiError response. */
 export async function errorOf(res: Response) {
   return ApiError.parse(await res.json()).error;
+}
+
+/** A scriptable payment provider. Set the `next*` results per test; calls are recorded. */
+export function fakeGateway() {
+  const state = {
+    calls: [] as { method: string; args: unknown[] }[],
+    nextCharge: {
+      status: "pending",
+      nextAction: "approve_on_phone",
+      displayText: "Approve the prompt on your phone",
+      message: null,
+    } as ChargeResult,
+    nextVerify: {
+      status: "pending",
+      amountPesewas: 0,
+      currency: "GHS",
+      feePesewas: null,
+      paidAt: null,
+      message: null,
+      raw: {},
+    } as VerifyResult,
+    webhookValid: true,
+  };
+  const gateway: PaymentGateway = {
+    async chargeMobileMoney(charge) {
+      state.calls.push({ method: "charge", args: [charge] });
+      return state.nextCharge;
+    },
+    async submitOtp(reference, otp) {
+      state.calls.push({ method: "otp", args: [reference, otp] });
+      return state.nextCharge;
+    },
+    async verify(reference) {
+      state.calls.push({ method: "verify", args: [reference] });
+      return state.nextVerify;
+    },
+    verifyWebhook() {
+      return state.webhookValid;
+    },
+  };
+  return Object.assign(state, { gateway });
 }

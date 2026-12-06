@@ -23,6 +23,7 @@ import {
   PayJobResponse,
   ReportIssueBody,
 } from "./jobs";
+import { Payment, SubmitPaymentOtpBody } from "./payments";
 import { QuoteRequest, QuoteResponse } from "./quotes";
 import { CreateSiteBody, ListSitesResponse, Site, UpdateSiteBody } from "./sites";
 
@@ -48,6 +49,7 @@ export interface RouteDef {
 const BusinessParams = z.object({ businessId: Id });
 const SiteParams = z.object({ siteId: Id });
 const JobParams = z.object({ jobId: Id });
+const PaymentParams = z.object({ paymentId: Id });
 
 /**
  * Every apps/api endpoint. This is the handshake between backend and frontend: the backend
@@ -223,7 +225,7 @@ export const routes = {
     body: PayJobBody,
     response: PayJobResponse,
     status: 202,
-    live: false,
+    live: true,
   },
   cancelJob: {
     method: "POST",
@@ -236,6 +238,29 @@ export const routes = {
     status: 200,
     live: true,
   },
+  getPayment: {
+    method: "GET",
+    path: "/payments/:paymentId",
+    auth: "user",
+    summary: "A payment's status; checks with the provider while it's pending",
+    params: PaymentParams,
+    response: Payment,
+    status: 200,
+    live: true,
+  },
+  submitPaymentOtp: {
+    method: "POST",
+    path: "/payments/:paymentId/otp",
+    auth: "user",
+    summary: "Send the network's one-time code for a payment that asked for one",
+    params: PaymentParams,
+    body: SubmitPaymentOtpBody,
+    response: Payment,
+    status: 200,
+    live: true,
+  },
+
+  // ---------- after the job ----------
   confirmJob: {
     method: "POST",
     path: "/jobs/:jobId/confirm",
