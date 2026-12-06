@@ -69,6 +69,13 @@ export const StarIcon = (p: IconProps) => (
 );
 
 const avIndex = (name: string) => [...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 5;
+export const UserIcon = (p: IconProps) => (
+  <svg aria-hidden="true" {...base(p)}>
+    <circle cx="12" cy="8.5" r="3.5" />
+    <path d="M5 19.5a7 7 0 0 1 14 0" />
+  </svg>
+);
+
 export function Avatar({
   name,
   photoUrl,
@@ -82,7 +89,7 @@ export function Avatar({
   return (
     <span className={`av av-${avIndex(n)} ${size ?? ""}`} aria-hidden="true">
       {/* biome-ignore lint/performance/noImgElement: signed URLs from the API, not static assets */}
-      {photoUrl ? <img src={photoUrl} alt="" /> : initials(n)}
+      {photoUrl ? <img src={photoUrl} alt="" /> : name ? initials(n) : <UserIcon size={16} />}
     </span>
   );
 }

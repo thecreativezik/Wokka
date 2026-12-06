@@ -8,7 +8,7 @@ import { maskPhone } from "@/lib/format";
 import { Spinner } from "../ui";
 
 /** Phone number, then a 6-digit code sent on WhatsApp. No passwords. */
-export function LoginForm({ next }: { next: string }) {
+export function LoginForm({ next, demoCode }: { next: string; demoCode: string | null }) {
   const router = useRouter();
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [phone, setPhone] = useState("");
@@ -90,6 +90,11 @@ export function LoginForm({ next }: { next: string }) {
             </p>
           ) : null}
         </div>
+        {demoCode ? (
+          <p className="demo-hint">
+            Demo mode: any Ghana number works, and nothing is sent. The code is {demoCode}.
+          </p>
+        ) : null}
         <button
           type="submit"
           className="btn btn-primary btn-lg"
@@ -143,6 +148,7 @@ export function LoginForm({ next }: { next: string }) {
           </p>
         ) : null}
       </div>
+      {demoCode ? <p className="demo-hint">Demo mode: enter {demoCode}.</p> : null}
       <button
         type="submit"
         className="btn btn-primary btn-lg"

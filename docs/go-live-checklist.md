@@ -1,57 +1,64 @@
 # Go-live checklist
 
-Everything that has to be real before Wokka takes paying customers. While these are open, the app runs on test data: test login codes, fake or test payments, and demo controls that move jobs along by hand.
+Everything that has to be real before Wokka takes paying customers. Until then the app runs in **demo mode**: any Ghana number logs in with code `123456`, payments are simulated, and demo controls move visits along by hand. Nothing in demo mode touches real money or sends real messages.
 
-Last updated 6 December 2026. The backend and frontend chats add to this as they find more.
+Last updated 6 December 2026, from both the backend and frontend chats.
 
-## 1. Accounts you need to open
+## 1. Register the business first
 
-| Item | Why it's needed | What to hand over |
+Most of what follows needs a registered company: a Paystack Ghana account with live keys and Transfers (for tasker payouts), and Meta business verification.
+
+## 2. Accounts to open
+
+| Item | Why it's needed | What to set up |
 | --- | --- | --- |
-| **Paystack, Ghana business account** | The current Paystack account is Nigerian and can't charge Ghana mobile money ("Invalid provider"). Collections and tasker payouts both run through it. | Live secret key and webhook secret, stored as `PAYSTACK_SECRET_KEY` and `PAYSTACK_WEBHOOK_SECRET` on the API. |
-| **Meta Business verification + WhatsApp Business Platform** | Login codes, booking chat, job offers to taskers and reminders all go over WhatsApp. Verification takes Meta days to weeks, so start first. | A dedicated phone number, the verified display name, and an access token for the Cloud API. |
-| **WhatsApp message templates** | Anything sent outside the 24-hour window needs an approved template: login code, job offer, reminder, payout notice. | Submit them for approval once the number is verified. |
-| **Login code delivery** | Login codes are currently test-only. Real codes need a provider: WhatsApp via the Cloud API (preferred), or SMS as a fallback. | Connect it to Supabase Auth on the hosted project. |
-| **KYC provider (Smile ID or Dojah)** | Ghana Card + selfie checks for independent taskers. | API keys, and a decision on which provider. |
-| **Domain and email** | A public address for the dashboard and for receipts. | Domain name. DNS goes to Vercel. |
+| **Paystack, Ghana business account** | The current account is Nigerian and can't charge Ghana mobile money ("Invalid provider"). Collections and payouts both run through it. | Live secret key as `PAYSTACK_SECRET_KEY` on the API. Webhook URL `https://<api>/webhooks/paystack`, with its signing secret as `PAYSTACK_WEBHOOK_SECRET`. Confirm Paystack accepts the placeholder customer email (`<phone>@customers.wokka.invalid`), or set `PAYMENT_EMAIL_DOMAIN`. |
+| **Meta business verification + WhatsApp Business Platform** | Login codes, the booking chat, job offers to taskers and reminders all go over WhatsApp. Verification runs on Meta's timeline, so start first. | A dedicated number, an approved display name, an authentication (copy-code) template, a system-user token and the app secret, all in the API environment. |
+| **WhatsApp message templates** | Anything sent outside the 24-hour window needs an approved template: login code, job offer, reminder, payout notice. | Submit them once the number is verified. |
+| **KYC provider (Smile ID or Dojah)** | Ghana Card + selfie checks for independent taskers. | Choose one and add its API keys. |
+| **Domain** | The public address for the dashboard and receipts. | Point DNS at Vercel. |
 
-## 2. Legal and compliance (from the strategy doc)
+## 3. Legal and compliance
 
-- [ ] **Seller of record or escrow:** take both options to a fintech lawyer before launch. This decides how money is held and is expensive to reverse.
-- [ ] **Employment agency licence:** confirm with a lawyer that selling completed jobs isn't "procuring employment" under the Labour Act.
+- [ ] **Seller of record or escrow:** settle with a fintech lawyer before taking real money. It decides how money is held and is expensive to reverse.
+- [ ] **Employment agency licence:** confirm that selling completed jobs isn't "procuring employment" under the Labour Act.
 - [ ] **Data Protection Commission registration:** required before storing ID results, addresses and photos of premises.
-- [ ] **Terms, privacy policy and protection policy:** publish the damage/theft cover limit so customers see it before booking.
-- [ ] **Agency agreement:** liability for staff, response times, and a 12-month non-solicit of platform customers.
-
-## 3. Switch off test mode
-
-These exist only so the design can be tested without accounts. Each one must be off or gone in production.
-
-- [ ] **Demo mode on the API** (any number logs in with `123456`, fake payments, demo job controls). It must be impossible to enable in production; confirm the flag is unset on the hosted API.
-- [ ] **"Mark as paid (test mode)" button** in the web pay step. It already hides itself in production builds; remove it once real test payments work.
-- [ ] **Web-side mocks** for routes the API hasn't shipped (`confirmJob`, `reportIssue`). They retire automatically when the backend marks each route live; check none remain in `apps/web/src/lib/api.server.ts`.
-- [ ] **Placeholder prices:** replace the starter rate card with the one from the agency price survey.
-- [ ] **Test numbers** (`+233200000001` to `+233200000003`) removed from the hosted auth config.
+- [ ] **Terms, privacy policy and protection policy:** publish the protection-fund cap per incident, so customers see it before booking.
+- [ ] **Agency agreement:** agencies stay liable for their staff, commit to response times, and agree not to take platform customers direct for 12 months.
 
 ## 4. Hosting
 
-- [ ] Deploy `apps/api` and `apps/web` (Vercel) against the hosted Supabase project "Wokka Marketplace" (London).
-- [ ] Set production environment variables: Supabase keys, Paystack keys, WhatsApp token, `WEB_ORIGIN`, `API_URL`.
-- [ ] Run the database migrations on the hosted project and check row-level security is on.
-- [ ] Error monitoring and uptime alerts on both apps.
-- [ ] Backups confirmed on the hosted database.
+- [ ] **Supabase, hosted project "Wokka Marketplace" (London):** enable the phone provider, with the Send SMS hook pointing at the API. Set the Site URL and redirect URLs to the real web domain. Never run `supabase config push`, because the local config contains test numbers.
+- [ ] **Deploy the API** (Vercel, London region) with `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `WEB_ORIGIN` set to the web domain, and the Paystack variables. Leave `DEMO_MODE` unset; the API refuses to start with demo mode on in production.
+- [ ] **Deploy the web app** (Vercel) with `API_URL` pointing at the API.
+- [ ] Run migrations on the hosted database and confirm row-level security is on.
+- [ ] Error monitoring, uptime alerts and backups.
 
-## 5. Operations ready before the first paying customer
+## 5. Business numbers
 
-- [ ] First zone cluster chosen and switched on (for example East Legon, Airport, Cantonments, Osu, Labone).
+Replace the placeholders with real figures:
+- [ ] **Rate card:** from the agency price survey.
+- [ ] **Commission rates:** now 17.5% for individual taskers, 12.5% for agency taskers, 9% for recurring.
+- [ ] **Transport advances by zone.**
+- [ ] **Booking window:** now 2 hours' notice, up to 60 days ahead, starting 07:00–18:00.
+- [ ] **Zones:** switch each on only once it has enough taskers.
+
+## 6. Still to build before a real pilot
+
+- [ ] **Backend:**
+  - deliver login codes over WhatsApp, and the inbound WhatsApp webhook and booking agent;
+  - a job queue for the 24-hour auto-confirm, the 60-minute no-show rule and reminders;
+  - tasker sign-up and KYC;
+  - payouts through Paystack Transfers;
+  - operations endpoints for assigning, incidents and refunds.
+- [ ] **Backend endpoints the dashboard is waiting for:** Team, Schedules and Invoices. The web app already uses their contracts, with sample data until they're live.
+- [ ] **Web:** the operations console for the two of you, then the agency dashboard.
+- [ ] **Real phones:** test on an iPhone and an Android phone (tap feedback, no zoom into inputs, notch and home-bar spacing, swipe-to-close sheets).
+
+## 7. Operations ready before the first paying customer
+
+- [ ] First zone cluster chosen (for example East Legon, Airport, Cantonments, Osu, Labone).
 - [ ] 3–5 agencies and 20–30 vetted independent taskers signed in that cluster.
-- [ ] Standby pool and the 60-minute no-show rule staffed.
-- [ ] Who is on call for chat takeover, and during which hours.
-- [ ] Transport advance amounts by zone, commission rates, and the founding-cohort offer decided.
-- [ ] Protection fund share and per-incident cap decided.
-
-## 6. Before calling the web dashboard done
-
-- [ ] Test on a real phone (iPhone and Android): tap feedback, no zoom into inputs, notch and home-bar spacing, sheets swipe to close. Desktop emulation can't show these.
-- [ ] The remaining business screens: Bookings, Schedules, Sites, Team, Invoices.
-- [ ] Operations console for the two of you (live jobs, chat takeover, vetting queue, disputes, payouts, rate-card editor).
+- [ ] A standby pool for no-shows.
+- [ ] Who is on call for chat takeover, and when.
+- [ ] Protection-fund share of commission, and the founding-cohort offer for agencies.

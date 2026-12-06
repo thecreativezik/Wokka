@@ -6,13 +6,6 @@ const Sk = ({ w, h, r }: { w: string | number; h: number; r?: number }) => (
 export default function Loading() {
   return (
     <div role="status" aria-busy="true" aria-label="Loading your schedule">
-      <header className="shell-nav">
-        <span className="wordmark">Wokka</span>
-        <div className="shell-right">
-          <Sk w={132} h={36} r={9} />
-          <Sk w={32} h={32} r={999} />
-        </div>
-      </header>
       <main className="shell-main">
         <div className="page-head">
           <div className="flex flex-col gap-2.5">

@@ -21,6 +21,7 @@ import {
 } from "@ui-sdk/react/select";
 import { toast } from "@ui-sdk/react/toast";
 import type {
+  AppConfig,
   CatalogueResponse,
   JobDetail,
   QuoteResponse,
@@ -34,24 +35,24 @@ import { bookJob, getQuote, loadCatalogue } from "@/lib/actions";
 import { addDays, dayRel, dayShort, daysBetween, ghs, isoAt, localTime } from "@/lib/format";
 import { ChevronDown, MinusIcon, PlusIcon, Spinner } from "../ui";
 import { Head } from "./job-panel";
-import { PayStep, paidText } from "./pay-step";
+import { PAID_TEXT, PayStep } from "./pay-step";
 
 export type BookingPayload = { siteId?: string; date?: string };
 
 /** Booking rules from the API: 07:00–18:00 starts, 2 hours' notice, up to 60 days ahead. */
-const HOURS = Array.from({ length: 11 }, (_, i) => `${String(7 + i).padStart(2, "0")}:00`);
+export const HOURS = Array.from({ length: 11 }, (_, i) => `${String(7 + i).padStart(2, "0")}:00`);
 const NOTICE_MS = 2 * 60 * 60 * 1000;
 const DAYS_AHEAD = 30;
 
 /** Sensible starting quantities by rate item code; anything else starts at zero. */
-const DEFAULTS: Record<string, number> = {
+export const DEFAULTS: Record<string, number> = {
   standard_room: 2,
   standard_bathroom: 1,
   standard_kitchen: 1,
   wash_fold: 5,
 };
 
-const catalogueCache = new Map<string, CatalogueResponse>();
+export const catalogueCache = new Map<string, CatalogueResponse>();
 
 function firstFreeHour(date: string, today: string, now: Date) {
   return HOURS.find((h) => !tooSoon(date, h, today, now)) ?? null;
@@ -77,7 +78,7 @@ export function BookingPanel({
   businessId,
   today,
   userPhone,
-  testMode,
+  demo,
   close,
 }: {
   payload: BookingPayload;
@@ -85,7 +86,7 @@ export function BookingPanel({
   businessId: string;
   today: string;
   userPhone: string | null;
-  testMode: boolean;
+  demo: AppConfig["demo"];
   close: () => void;
 }) {
   const router = useRouter();
@@ -251,9 +252,9 @@ export function BookingPanel({
             jobId={job.id}
             total={job.total}
             defaultPhone={userPhone}
-            testMode={testMode}
-            onPaid={({ simulated }) => {
-              toast.success("Paid. Booking confirmed.", { description: paidText(simulated) });
+            demo={demo}
+            onPaid={() => {
+              toast.success("Paid. Booking confirmed.", { description: PAID_TEXT });
               close();
               router.refresh();
             }}
@@ -430,7 +431,7 @@ export function BookingPanel({
   );
 }
 
-function Stepper({
+export function Stepper({
   item,
   value,
   onChange,
@@ -476,7 +477,7 @@ function Stepper({
   );
 }
 
-function Choice({
+export function Choice({
   value,
   onChange,
   items,

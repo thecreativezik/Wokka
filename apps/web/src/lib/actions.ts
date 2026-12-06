@@ -1,17 +1,28 @@
 "use server";
 
 import type {
+  BusinessRole,
   CatalogueResponse,
   CreateJobBody,
+  CreateScheduleBody,
+  CreateSiteBody,
+  DemoJobAction,
   IncidentKind,
   JobDetail,
+  ListJobsResponse,
+  ListMembersResponse,
   MomoNetwork,
   Payment,
   QuoteRequest,
   QuoteResponse,
+  Schedule,
+  Site,
 } from "@wokka/contracts";
 import { redirect } from "next/navigation";
-import { ApiFailure, api, simulatePaid } from "./api.server";
+import { ApiFailure, api, type Input } from "./api.server";
+
+type ListJobsQueryInput = NonNullable<Input<"listJobs">["query"]>;
+
 import { normalizeGhanaPhone } from "./format";
 import { clearSession, saveSession, tokenForAction } from "./session.server";
 
@@ -76,7 +87,7 @@ export async function requestCode(
     const message =
       process.env.NODE_ENV === "production"
         ? "We can't send login codes right now. Please try again in a few minutes."
-        : "Login codes can't be sent from this test setup yet. Use a test number: 020 000 0001, 020 000 0002 or 020 000 0003, with code 123456.";
+        : "Login codes can't be sent from this setup. Turn on demo mode on the API (DEMO_MODE) to log in with any number and code 123456.";
     return { ...res, message, fields: { phone: message } };
   }
   return res;
@@ -105,6 +116,7 @@ export async function setUpBusiness(input: {
   zoneId: string;
   addressText?: string;
   landmark?: string;
+  accessNotes?: string;
 }): Promise<Result<{ businessId: string }>> {
   return run(async (token) => {
     if (input.fullName?.trim())
@@ -121,6 +133,7 @@ export async function setUpBusiness(input: {
           zoneId: input.zoneId,
           addressText: input.addressText || undefined,
           landmark: input.landmark || undefined,
+          accessNotes: input.accessNotes || undefined,
         },
       },
       token,
@@ -169,15 +182,20 @@ export async function sendPaymentCode(paymentId: string, otp: string): Promise<R
   return run((token) => api("submitPaymentOtp", { params: { paymentId }, body: { otp } }, token));
 }
 
-/**
- * Development only: marks a job paid on this server so the rest of the flow can be tried while
- * real mobile money isn't available (the current Paystack account can't charge Ghana numbers).
- */
-export async function simulatePayment(jobId: string): Promise<Result<true>> {
-  if (process.env.NODE_ENV === "production")
-    return { ok: false, code: "forbidden", message: "Test payments are off in production." };
-  simulatePaid(jobId);
-  return { ok: true, data: true };
+/* ───────────── Demo mode (local and preview only; the API refuses it in production) ───────────── */
+
+export async function runDemoAction(
+  jobId: string,
+  action: DemoJobAction,
+): Promise<Result<JobDetail>> {
+  return run((token) => api("demoJobAction", { params: { jobId }, body: { action } }, token));
+}
+
+export async function loadSampleBusiness(): Promise<Result<{ businessId: string }>> {
+  return run(async (token) => {
+    const res = await api("demoSeed", {}, token);
+    return { businessId: res.businessId };
+  });
 }
 
 /* ───────────── A job ───────────── */
@@ -211,5 +229,79 @@ export async function reportProblem(
 ): Promise<Result<JobDetail>> {
   return run((token) =>
     api("reportIssue", { params: { jobId }, body: { kind, description } }, token),
+  );
+}
+
+/* ───────────── Bookings ───────────── */
+
+export async function loadJobs(query: ListJobsQueryInput): Promise<Result<ListJobsResponse>> {
+  return run((token) => api("listJobs", { query }, token));
+}
+
+/* ───────────── Sites ───────────── */
+
+export async function saveSite(
+  businessId: string,
+  siteId: string | null,
+  body: CreateSiteBody,
+): Promise<Result<Site>> {
+  return run((token) =>
+    siteId
+      ? api("updateSite", { params: { siteId }, body }, token)
+      : api("createSite", { params: { businessId }, body }, token),
+  );
+}
+
+/* ───────────── Team and schedules ───────────── */
+
+export async function inviteTeammate(
+  businessId: string,
+  rawPhone: string,
+  role: "admin" | "member",
+): Promise<Result<ListMembersResponse>> {
+  const phone = normalizeGhanaPhone(rawPhone);
+  if (!phone)
+    return {
+      ok: false,
+      code: "invalid_phone",
+      message: "Enter a Ghana mobile number.",
+      fields: { phone: "Enter a Ghana mobile number, like 024 123 4567." },
+    };
+  return run((token) =>
+    api("inviteMember", { params: { businessId }, body: { phone, role } }, token),
+  );
+}
+
+export async function changeTeammate(
+  businessId: string,
+  memberId: string,
+  change: { role: BusinessRole } | { remove: true },
+): Promise<Result<ListMembersResponse>> {
+  return run((token) =>
+    "remove" in change
+      ? api("removeMember", { params: { businessId, memberId } }, token)
+      : api(
+          "updateMember",
+          { params: { businessId, memberId }, body: { role: change.role } },
+          token,
+        ),
+  );
+}
+
+export async function createSchedule(
+  businessId: string,
+  body: CreateScheduleBody,
+): Promise<Result<Schedule>> {
+  return run((token) => api("createSchedule", { params: { businessId }, body }, token));
+}
+
+export async function changeSchedule(
+  scheduleId: string,
+  change: { status: "active" | "paused" } | { end: true },
+): Promise<Result<Schedule>> {
+  return run((token) =>
+    "end" in change
+      ? api("endSchedule", { params: { scheduleId } }, token)
+      : api("updateSchedule", { params: { scheduleId }, body: { status: change.status } }, token),
   );
 }

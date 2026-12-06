@@ -1,13 +1,5 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
-import {
-  ApiError,
-  type JobDetail,
-  type JobStatus,
-  type RouteName,
-  type Routes,
-  routes,
-} from "@wokka/contracts";
+import { ApiError, type RouteName, type Routes, routes } from "@wokka/contracts";
 import type { z } from "zod";
 
 /**
@@ -96,82 +88,11 @@ export async function api<N extends RouteName>(
   }
   if (res.status === 204) return undefined as Output<N>;
 
-  const data = def.response.parse(await res.json()) as Output<N>;
-  return withOverlay(name, input, data);
+  return def.response.parse(await res.json()) as Output<N>;
 }
 
-/* ───────────── Mocks for routes that aren't live yet ─────────────
- * Kept in memory on this server so the dashboard behaves end to end in development: paying,
- * confirming or reporting a job changes what later reads of that job show. Each mock disappears
- * as soon as the backend flips the route's `live` flag.
- */
-
-type Overlay = Partial<Pick<JobDetail, "status" | "rating" | "incidents">>;
-const store = globalThis as unknown as { __wokkaOverlay?: Map<string, Overlay> };
-if (!store.__wokkaOverlay) store.__wokkaOverlay = new Map();
-const overlay = store.__wokkaOverlay;
-
-function patch<T extends { id: string; status: JobStatus }>(job: T): T {
-  const o = overlay.get(job.id);
-  return o ? { ...job, ...o } : job;
-}
-
-function withOverlay<N extends RouteName>(name: N, input: Input<N>, data: Output<N>): Output<N> {
-  if (!overlay.size) return data;
-  if (name === "getJob" || name === "createJob" || name === "cancelJob")
-    return patch(data as JobDetail) as Output<N>;
-  if (name === "listJobs") {
-    const list = data as Output<"listJobs">;
-    const wanted = (input.query as { status?: JobStatus | JobStatus[] } | undefined)?.status;
-    const statuses = wanted ? (Array.isArray(wanted) ? wanted : [wanted]) : null;
-    const items = list.items.map(patch).filter((j) => !statuses || statuses.includes(j.status));
-    return { ...list, items } as Output<N>;
-  }
-  return data;
-}
-
+/* Routes in the contracts that apps/api hasn't built yet are answered by ./demo.server. */
 async function mock(name: RouteName, input: Input<RouteName>, token?: string): Promise<unknown> {
-  const jobId = (input.params as { jobId?: string } | undefined)?.jobId ?? "";
-  const now = new Date().toISOString();
-  await new Promise((r) => setTimeout(r, 600));
-
-  if (name === "confirmJob") {
-    const body = input.body as unknown as { rating: number; comment?: string };
-    overlay.set(jobId, {
-      ...overlay.get(jobId),
-      status: "confirmed",
-      rating: { score: body.rating, comment: body.comment ?? null, at: now },
-    });
-    return api("getJob", { params: { jobId } }, token);
-  }
-  if (name === "reportIssue") {
-    const body = input.body as unknown as {
-      kind?: "quality" | "damage" | "theft" | "other";
-      description: string;
-    };
-    const current = await api("getJob", { params: { jobId } }, token);
-    overlay.set(jobId, {
-      ...overlay.get(jobId),
-      status: "disputed",
-      incidents: [
-        ...current.incidents,
-        {
-          id: randomUUID(),
-          kind: body.kind ?? "quality",
-          status: "open",
-          description: body.description,
-          outcome: null,
-          createdAt: now,
-          resolvedAt: null,
-        },
-      ],
-    });
-    return api("getJob", { params: { jobId } }, token);
-  }
-  throw new ApiFailure(501, "not_built", `${name} isn't available yet.`);
-}
-
-/** Development only: treat a job as paid on this server (see simulatePayment). */
-export function simulatePaid(jobId: string) {
-  overlay.set(jobId, { ...overlay.get(jobId), status: "paid" });
+  const { mockRoute } = await import("./demo.server");
+  return mockRoute(name, input as Parameters<typeof mockRoute>[1], token, api);
 }

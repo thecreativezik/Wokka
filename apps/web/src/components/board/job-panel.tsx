@@ -7,10 +7,16 @@ import {
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
 import { toast } from "@ui-sdk/react/toast";
-import type { JobDetail } from "@wokka/contracts";
+import type { AppConfig, DemoJobAction, JobDetail } from "@wokka/contracts";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { cancelBooking, confirmAndRate, loadJob, reportProblem } from "@/lib/actions";
+import {
+  cancelBooking,
+  confirmAndRate,
+  loadJob,
+  reportProblem,
+  runDemoAction,
+} from "@/lib/actions";
 import {
   dayRel,
   dayShort,
@@ -23,18 +29,18 @@ import {
 } from "@/lib/format";
 import { CANCELLABLE, progress, timeRange } from "@/lib/jobs";
 import { Avatar, Spinner, StarIcon, StatusBadge, XIcon } from "../ui";
-import { PayStep, paidText } from "./pay-step";
+import { PAID_TEXT, PayStep } from "./pay-step";
 
 type Props = {
   jobId: string;
   today: string;
   userPhone: string | null;
-  testMode: boolean;
+  demo: AppConfig["demo"];
   close: () => void;
 };
 
 /** Everything about one visit: progress, tasker, photos, price, and what the business can do next. */
-export function JobPanel({ jobId, today, userPhone, testMode, close }: Props) {
+export function JobPanel({ jobId, today, userPhone, demo, close }: Props) {
   const router = useRouter();
   const [job, setJob] = useState<JobDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -105,8 +111,8 @@ export function JobPanel({ jobId, today, userPhone, testMode, close }: Props) {
               jobId={job.id}
               total={job.total}
               defaultPhone={userPhone}
-              testMode={testMode}
-              onPaid={({ simulated }) => done("Paid. Booking confirmed.", paidText(simulated))}
+              demo={demo}
+              onPaid={() => done("Paid. Booking confirmed.", PAID_TEXT)}
             />
           </div>
         ) : mode === "cancel" ? (
@@ -133,6 +139,16 @@ export function JobPanel({ jobId, today, userPhone, testMode, close }: Props) {
             onRated={() => done(`Thanks. ${tasker || "Your tasker"} gets paid today.`)}
           />
         )}
+
+        {demo && mode === "view" ? (
+          <DemoControls
+            job={job}
+            onChange={(next) => {
+              setJob(next);
+              router.refresh();
+            }}
+          />
+        ) : null}
 
         <div>
           <p className="sec-h">Progress</p>
@@ -560,5 +576,58 @@ function PanelSkeleton(_: { onClose: () => void }) {
         ))}
       </div>
     </>
+  );
+}
+
+const DEMO_STEPS: Partial<Record<JobDetail["status"], { action: DemoJobAction; label: string }[]>> =
+  {
+    paid: [{ action: "assign", label: "Assign a tasker" }],
+    assigned: [
+      { action: "check_in", label: "Tasker checks in" },
+      { action: "no_show", label: "Simulate a no-show" },
+    ],
+    in_progress: [{ action: "complete", label: "Tasker finishes" }],
+    completed: [{ action: "auto_confirm", label: "Let it confirm itself" }],
+  };
+
+/** Demo mode only: stand in for the tasker and ops to move a visit through its life. */
+function DemoControls({ job, onChange }: { job: JobDetail; onChange: (j: JobDetail) => void }) {
+  const [pending, setPending] = useState<DemoJobAction | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const steps = DEMO_STEPS[job.status];
+  if (!steps) return null;
+  async function run(action: DemoJobAction) {
+    setPending(action);
+    setError(null);
+    const res = await runDemoAction(job.id, action);
+    setPending(null);
+    if (res.ok) onChange(res.data);
+    else setError(res.message);
+  }
+  return (
+    <div className="demo-box">
+      <p className="t">Demo controls</p>
+      <p className="s">Play the tasker's part to see the next step of this visit.</p>
+      <div className="row">
+        {steps.map((st) => (
+          <button
+            key={st.action}
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={pending !== null}
+            data-pending={pending === st.action || undefined}
+            onClick={() => run(st.action)}
+          >
+            {pending === st.action ? <Spinner dark /> : null}
+            {st.label}
+          </button>
+        ))}
+      </div>
+      {error ? (
+        <p className="field-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }

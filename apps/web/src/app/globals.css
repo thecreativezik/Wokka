@@ -1057,3 +1057,36 @@ button,
     transform: none;
   }
 }
+
+@layer components {
+  /* Demo mode only: clearly marked as not part of the product */
+  .demo-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1px dashed #c7c2f8;
+    border-radius: 12px;
+    background: #fbfaff;
+  }
+  .demo-box .t {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--color-brand-700);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .demo-box .s {
+    font-size: 12px;
+    color: var(--color-ink-3);
+  }
+  .demo-hint {
+    padding: 10px 12px;
+    border: 1px dashed #c7c2f8;
+    border-radius: 10px;
+    background: #fbfaff;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--color-ink-2);
+  }
+}

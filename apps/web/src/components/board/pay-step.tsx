@@ -5,9 +5,9 @@ import {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
-import type { MomoNetwork, Payment } from "@wokka/contracts";
+import type { AppConfig, MomoNetwork, Payment } from "@wokka/contracts";
 import { useEffect, useRef, useState } from "react";
-import { checkPayment, payForJob, sendPaymentCode, simulatePayment } from "@/lib/actions";
+import { checkPayment, payForJob, sendPaymentCode } from "@/lib/actions";
 import { ghs, maskPhone } from "@/lib/format";
 import { Spinner } from "../ui";
 
@@ -38,14 +38,14 @@ export function PayStep({
   jobId,
   total,
   defaultPhone,
-  testMode,
+  demo,
   onPaid,
 }: {
   jobId: string;
   total: { amount: number };
   defaultPhone: string | null;
-  testMode: boolean;
-  onPaid: (info: { simulated: boolean }) => void;
+  demo: AppConfig["demo"];
+  onPaid: () => void;
 }) {
   const [phone, setPhone] = useState(defaultPhone ? `0${defaultPhone.replace(/^\+233/, "")}` : "");
   const [network, setNetwork] = useState<MomoNetwork>("mtn");
@@ -75,7 +75,7 @@ export function PayStep({
       }
       const p = res.data;
       if (p.status === "succeeded") {
-        paidRef.current({ simulated: false });
+        paidRef.current();
         return;
       }
       if (p.status === "failed") {
@@ -107,7 +107,7 @@ export function PayStep({
   function settle(p: Payment) {
     setPayment(p);
     if (p.status === "succeeded") {
-      onPaid({ simulated: false });
+      onPaid();
       return;
     }
     if (p.status === "failed") {
@@ -147,14 +147,6 @@ export function PayStep({
     }
     setOtp("");
     settle(res.data);
-  }
-
-  async function simulate() {
-    setPending(true);
-    const res = await simulatePayment(jobId);
-    setPending(false);
-    if (res.ok) onPaid({ simulated: true });
-    else setFailure(res.message);
   }
 
   if (phase === "waiting") {
@@ -279,19 +271,14 @@ export function PayStep({
         <div className="callout bad" role="alert">
           <p>Payment didn't go through</p>
           <p className="s">{failure}</p>
-          {testMode ? (
-            <div className="row">
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={simulate}
-                disabled={pending}
-              >
-                Mark as paid (test mode)
-              </button>
-            </div>
-          ) : null}
         </div>
+      ) : null}
+      {demo ? (
+        <p className="demo-hint">
+          Demo: no money moves. The payment approves itself after about{" "}
+          {demo.approvePaymentAfterSeconds} seconds. Use {maskPhone(demo.failingPaymentPhone)} to
+          see a failure. Telecel asks for code {demo.paymentOtpCode}.
+        </p>
       ) : null}
       <button
         type="submit"
@@ -314,7 +301,4 @@ export function PayStep({
   );
 }
 
-export const paidText = (simulated: boolean) =>
-  simulated
-    ? "Test mode: marked paid on this computer only. Real mobile money isn't connected yet."
-    : "We're assigning a vetted tasker now.";
+export const PAID_TEXT = "We're assigning a vetted tasker now.";

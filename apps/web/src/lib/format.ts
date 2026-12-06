@@ -153,3 +153,11 @@ export const maskPhone = (e164: string | null | undefined) => {
   const local = e164.startsWith("+233") ? `0${e164.slice(4)}` : e164;
   return `${local.slice(0, 3)} ••• ${local.slice(-4)}`;
 };
+
+/** "024 999 0103" for a Ghana number, otherwise as given. */
+export const formatPhone = (e164: string | null | undefined) => {
+  if (!e164) return "";
+  if (!e164.startsWith("+233") || e164.length !== 13) return e164;
+  const local = `0${e164.slice(4)}`;
+  return `${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6)}`;
+};
