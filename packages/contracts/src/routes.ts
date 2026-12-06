@@ -14,12 +14,14 @@ import { Id } from "./common";
 import { HealthResponse } from "./health";
 import {
   CancelJobBody,
+  ConfirmJobBody,
   CreateJobBody,
   JobDetail,
   ListJobsQuery,
   ListJobsResponse,
   PayJobBody,
   PayJobResponse,
+  ReportIssueBody,
 } from "./jobs";
 import { QuoteRequest, QuoteResponse } from "./quotes";
 import { CreateSiteBody, ListSitesResponse, Site, UpdateSiteBody } from "./sites";
@@ -233,6 +235,28 @@ export const routes = {
     response: JobDetail,
     status: 200,
     live: true,
+  },
+  confirmJob: {
+    method: "POST",
+    path: "/jobs/:jobId/confirm",
+    auth: "user",
+    summary: "Confirm a completed job and rate it; releases the payout",
+    params: JobParams,
+    body: ConfirmJobBody,
+    response: JobDetail,
+    status: 200,
+    live: false,
+  },
+  reportIssue: {
+    method: "POST",
+    path: "/jobs/:jobId/issues",
+    auth: "user",
+    summary: "Report a problem; the job becomes disputed and the payout is held",
+    params: JobParams,
+    body: ReportIssueBody,
+    response: JobDetail,
+    status: 201,
+    live: false,
   },
 } as const satisfies Record<string, RouteDef>;
 

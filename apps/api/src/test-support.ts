@@ -216,6 +216,11 @@ export function fakeDeps(overrides: Partial<Deps> = {}) {
             at: NOW.toISOString(),
           },
         ],
+        arrivedAt: null,
+        photos: [],
+        rating: null,
+        incidents: [],
+        autoConfirmAt: null,
         ref_: {
           id,
           status: "quoted",

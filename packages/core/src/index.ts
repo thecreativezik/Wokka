@@ -7,3 +7,6 @@ export * from "./pricing/types";
 
 /** How long a quoted price holds before it must be requoted. */
 export const QUOTE_TTL_MINUTES = 60;
+
+/** A completed job confirms itself after this long unless the booker reports an issue. */
+export const AUTO_CONFIRM_HOURS = 24;

@@ -1,4 +1,5 @@
 import type { JobDetail, JobSummary, ListJobsResponse } from "@wokka/contracts";
+import { AUTO_CONFIRM_HOURS } from "@wokka/core";
 import { createServiceClient, createUserClient, type DbConfig } from "@wokka/db";
 import type { AuthUser, JobsStore } from "./types";
 
@@ -160,8 +161,20 @@ export function createSupabaseJobsStore(config: DbConfig): JobsStore {
       ]);
       if (lines.error) fail(lines.error);
       if (events.error) fail(events.error);
+      const completedAt =
+        row.status === "completed"
+          ? events.data.findLast((e) => e.to_status === "completed")?.created_at
+          : undefined;
       return {
         ...toSummary(row, cards),
+        // Check-ins, photos, ratings and incidents arrive with the tasker flow.
+        arrivedAt: null,
+        photos: [],
+        rating: null,
+        incidents: [],
+        autoConfirmAt: completedAt
+          ? new Date(new Date(completedAt).getTime() + AUTO_CONFIRM_HOURS * 3_600_000).toISOString()
+          : null,
         businessId: row.business_id,
         customerNotes: row.customer_notes,
         quoteExpiresAt: row.quote_expires_at,

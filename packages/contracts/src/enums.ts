@@ -77,3 +77,13 @@ export type LedgerAccountKind = z.infer<typeof LedgerAccountKind>;
 /** Ghana mobile money networks, for collection prompts and payouts. */
 export const MomoNetwork = z.enum(["mtn", "telecel", "airteltigo"]);
 export type MomoNetwork = z.infer<typeof MomoNetwork>;
+
+/** What went wrong on a job. no_show covers a tasker who didn't arrive and was replaced. */
+export const IncidentKind = z.enum(["no_show", "quality", "damage", "theft", "other"]);
+export type IncidentKind = z.infer<typeof IncidentKind>;
+
+export const IncidentStatus = z.enum(["open", "investigating", "resolved"]);
+export type IncidentStatus = z.infer<typeof IncidentStatus>;
+
+export const PhotoKind = z.enum(["before", "after", "issue"]);
+export type PhotoKind = z.infer<typeof PhotoKind>;
