@@ -15,7 +15,15 @@
     "dev": {
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["WEB_PORT", "API_PORT", "WEB_ORIGIN", "NEXT_PUBLIC_API_URL"]
+      "passThroughEnv": [
+        "WEB_PORT",
+        "API_PORT",
+        "WEB_ORIGIN",
+        "NEXT_PUBLIC_API_URL",
+        "SUPABASE_URL",
+        "SUPABASE_PUBLISHABLE_KEY",
+        "SUPABASE_SECRET_KEY"
+      ]
     },
     "@wokka/db#test": {
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/supabase/**"],

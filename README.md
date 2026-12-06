@@ -30,5 +30,21 @@ pnpm --filter @wokka/db check:migrations   # apply migrations + seed to a throwa
 Dev servers read `WEB_PORT` and `API_PORT`. The web app reaches the API at `NEXT_PUBLIC_API_URL`.
 Amounts are integer pesewas everywhere.
 
-Database: migrations in `supabase/migrations`, local seed in `supabase/seed.sql` (placeholder prices),
-Supabase CLI config in `supabase/config.jsonc` (`pnpm supabase ...`). `supabase start` needs Docker.
+## Database
+
+- Hosted: Supabase project **Wokka Marketplace** (`qvimrdbwqhozbnsyjcsv`, London). The CLI is linked to it.
+- Local: each worktree gets its own Supabase via the CLI's experimental stack (no Docker needed on Apple
+  silicon; uses Docker when it's running). The Paradev Run button starts it and passes `SUPABASE_URL`,
+  `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` to the api.
+- Migrations: `supabase/migrations`. Seed (placeholder prices): `supabase/seed.sql`.
+
+```sh
+pnpm supabase start                       # this worktree's local Supabase
+pnpm supabase migration new <name>        # new migration file
+pnpm supabase migration up --local        # apply new migrations locally
+pnpm supabase db reset --local            # rebuild local db from migrations + seed
+pnpm --filter @wokka/db gen:types         # regenerate packages/db/src/database.types.ts
+pnpm supabase db push --remote            # apply migrations to the hosted project
+```
+
+Never run `supabase config push`: the local config has test phone numbers and codes that must not reach the hosted project.

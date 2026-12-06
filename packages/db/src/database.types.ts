@@ -1,0 +1,1427 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type Database = {
+  graphql_public: {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      graphql: {
+        Args: { extensions?: Json; operationName?: string; query?: string; variables?: Json };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+  public: {
+    Tables: {
+      agencies: {
+        Row: {
+          created_at: string;
+          founding_jobs_remaining: number;
+          id: string;
+          name: string;
+          phone: string | null;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          founding_jobs_remaining?: number;
+          id?: string;
+          name: string;
+          phone?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          founding_jobs_remaining?: number;
+          id?: string;
+          name?: string;
+          phone?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      agency_members: {
+        Row: {
+          agency_id: string;
+          created_at: string;
+          role: Database["public"]["Enums"]["agency_role"];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agency_id: string;
+          created_at?: string;
+          role?: Database["public"]["Enums"]["agency_role"];
+          user_id: string;
+        };
+        Update: {
+          agency_id?: string;
+          created_at?: string;
+          role?: Database["public"]["Enums"]["agency_role"];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "agency_members_agency_id_fkey";
+            columns: ["agency_id"];
+            isOneToOne: false;
+            referencedRelation: "agencies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "agency_members_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      business_members: {
+        Row: {
+          business_id: string;
+          created_at: string;
+          invited_by: string | null;
+          role: Database["public"]["Enums"]["business_role"];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          created_at?: string;
+          invited_by?: string | null;
+          role?: Database["public"]["Enums"]["business_role"];
+          user_id: string;
+        };
+        Update: {
+          business_id?: string;
+          created_at?: string;
+          invited_by?: string | null;
+          role?: Database["public"]["Enums"]["business_role"];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "business_members_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "business_members_invited_by_fkey";
+            columns: ["invited_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "business_members_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      businesses: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          name: string;
+          phone: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name: string;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name?: string;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "businesses_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      channel_identities: {
+        Row: {
+          channel: Database["public"]["Enums"]["channel_kind"];
+          created_at: string;
+          display_name: string | null;
+          external_id: string;
+          id: string;
+          opted_in_at: string | null;
+          updated_at: string;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel: Database["public"]["Enums"]["channel_kind"];
+          created_at?: string;
+          display_name?: string | null;
+          external_id: string;
+          id?: string;
+          opted_in_at?: string | null;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          channel?: Database["public"]["Enums"]["channel_kind"];
+          created_at?: string;
+          display_name?: string | null;
+          external_id?: string;
+          id?: string;
+          opted_in_at?: string | null;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "channel_identities_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      commission_rules: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: Database["public"]["Enums"]["commission_kind"];
+          rate_bps: number;
+          valid_from: string;
+          valid_to: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: Database["public"]["Enums"]["commission_kind"];
+          rate_bps: number;
+          valid_from?: string;
+          valid_to?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: Database["public"]["Enums"]["commission_kind"];
+          rate_bps?: number;
+          valid_from?: string;
+          valid_to?: string | null;
+        };
+        Relationships: [];
+      };
+      job_events: {
+        Row: {
+          actor_kind: Database["public"]["Enums"]["actor_kind"];
+          actor_user_id: string | null;
+          created_at: string;
+          data: NonNullable<Json>;
+          from_status: Database["public"]["Enums"]["job_status"] | null;
+          id: number;
+          job_id: string;
+          reason: string | null;
+          to_status: Database["public"]["Enums"]["job_status"];
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_kind: Database["public"]["Enums"]["actor_kind"];
+          actor_user_id?: string | null;
+          created_at?: string;
+          data?: NonNullable<Json>;
+          from_status?: Database["public"]["Enums"]["job_status"] | null;
+          id?: never;
+          job_id: string;
+          reason?: string | null;
+          to_status: Database["public"]["Enums"]["job_status"];
+        };
+        Update: {
+          actor_kind?: Database["public"]["Enums"]["actor_kind"];
+          actor_user_id?: string | null;
+          created_at?: string;
+          data?: NonNullable<Json>;
+          from_status?: Database["public"]["Enums"]["job_status"] | null;
+          id?: never;
+          job_id?: string;
+          reason?: string | null;
+          to_status?: Database["public"]["Enums"]["job_status"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "job_events_actor_user_id_fkey";
+            columns: ["actor_user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "job_events_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      job_line_items: {
+        Row: {
+          description: string;
+          id: string;
+          job_id: string;
+          quantity: number;
+          rate_item_id: string | null;
+          sort_order: number;
+          total_pesewas: number;
+          unit: Database["public"]["Enums"]["pricing_unit"];
+          unit_price_pesewas: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          description: string;
+          id?: string;
+          job_id: string;
+          quantity: number;
+          rate_item_id?: string | null;
+          sort_order?: number;
+          total_pesewas: number;
+          unit: Database["public"]["Enums"]["pricing_unit"];
+          unit_price_pesewas: number;
+        };
+        Update: {
+          description?: string;
+          id?: string;
+          job_id?: string;
+          quantity?: number;
+          rate_item_id?: string | null;
+          sort_order?: number;
+          total_pesewas?: number;
+          unit?: Database["public"]["Enums"]["pricing_unit"];
+          unit_price_pesewas?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "job_line_items_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "job_line_items_rate_item_id_fkey";
+            columns: ["rate_item_id"];
+            isOneToOne: false;
+            referencedRelation: "rate_items";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      jobs: {
+        Row: {
+          assigned_tasker_id: string | null;
+          business_id: string | null;
+          cancel_reason: string | null;
+          category_id: string;
+          commission_pesewas: number | null;
+          commission_rule_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          customer_notes: string | null;
+          customer_user_id: string;
+          id: string;
+          price_pesewas: number | null;
+          quote_expires_at: string | null;
+          rate_card_id: string | null;
+          ref: string;
+          scheduled_end: string | null;
+          scheduled_start: string;
+          site_id: string;
+          source: Database["public"]["Enums"]["channel_kind"];
+          status: Database["public"]["Enums"]["job_status"];
+          tasker_payout_pesewas: number | null;
+          updated_at: string;
+          zone_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          assigned_tasker_id?: string | null;
+          business_id?: string | null;
+          cancel_reason?: string | null;
+          category_id: string;
+          commission_pesewas?: number | null;
+          commission_rule_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          customer_notes?: string | null;
+          customer_user_id: string;
+          id?: string;
+          price_pesewas?: number | null;
+          quote_expires_at?: string | null;
+          rate_card_id?: string | null;
+          ref?: string;
+          scheduled_end?: string | null;
+          scheduled_start: string;
+          site_id: string;
+          source: Database["public"]["Enums"]["channel_kind"];
+          status?: Database["public"]["Enums"]["job_status"];
+          tasker_payout_pesewas?: number | null;
+          updated_at?: string;
+          zone_id: string;
+        };
+        Update: {
+          assigned_tasker_id?: string | null;
+          business_id?: string | null;
+          cancel_reason?: string | null;
+          category_id?: string;
+          commission_pesewas?: number | null;
+          commission_rule_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          customer_notes?: string | null;
+          customer_user_id?: string;
+          id?: string;
+          price_pesewas?: number | null;
+          quote_expires_at?: string | null;
+          rate_card_id?: string | null;
+          ref?: string;
+          scheduled_end?: string | null;
+          scheduled_start?: string;
+          site_id?: string;
+          source?: Database["public"]["Enums"]["channel_kind"];
+          status?: Database["public"]["Enums"]["job_status"];
+          tasker_payout_pesewas?: number | null;
+          updated_at?: string;
+          zone_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "jobs_assigned_tasker_id_fkey";
+            columns: ["assigned_tasker_id"];
+            isOneToOne: false;
+            referencedRelation: "taskers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "jobs_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "jobs_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "service_categories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "jobs_commission_rule_id_fkey";
+            columns: ["commission_rule_id"];
+            isOneToOne: false;
+            referencedRelation: "commission_rules";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "jobs_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "jobs_customer_user_id_fkey";
+            columns: ["customer_user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "jobs_rate_card_id_fkey";
+            columns: ["rate_card_id"];
+            isOneToOne: false;
+            referencedRelation: "rate_cards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "jobs_site_id_fkey";
+            columns: ["site_id"];
+            isOneToOne: false;
+            referencedRelation: "sites";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "jobs_zone_id_fkey";
+            columns: ["zone_id"];
+            isOneToOne: false;
+            referencedRelation: "zones";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ledger_accounts: {
+        Row: {
+          code: string;
+          created_at: string;
+          id: string;
+          kind: Database["public"]["Enums"]["ledger_account_kind"];
+          name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          created_at?: string;
+          id?: string;
+          kind: Database["public"]["Enums"]["ledger_account_kind"];
+          name: string;
+        };
+        Update: {
+          code?: string;
+          created_at?: string;
+          id?: string;
+          kind?: Database["public"]["Enums"]["ledger_account_kind"];
+          name?: string;
+        };
+        Relationships: [];
+      };
+      ledger_entries: {
+        Row: {
+          account_id: string;
+          amount_pesewas: number;
+          created_at: string;
+          id: number;
+          party_agency_id: string | null;
+          party_business_id: string | null;
+          party_tasker_id: string | null;
+          party_user_id: string | null;
+          transaction_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          amount_pesewas: number;
+          created_at?: string;
+          id?: never;
+          party_agency_id?: string | null;
+          party_business_id?: string | null;
+          party_tasker_id?: string | null;
+          party_user_id?: string | null;
+          transaction_id: string;
+        };
+        Update: {
+          account_id?: string;
+          amount_pesewas?: number;
+          created_at?: string;
+          id?: never;
+          party_agency_id?: string | null;
+          party_business_id?: string | null;
+          party_tasker_id?: string | null;
+          party_user_id?: string | null;
+          transaction_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ledger_entries_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "ledger_accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ledger_entries_party_agency_id_fkey";
+            columns: ["party_agency_id"];
+            isOneToOne: false;
+            referencedRelation: "agencies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ledger_entries_party_business_id_fkey";
+            columns: ["party_business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ledger_entries_party_tasker_id_fkey";
+            columns: ["party_tasker_id"];
+            isOneToOne: false;
+            referencedRelation: "taskers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ledger_entries_party_user_id_fkey";
+            columns: ["party_user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ledger_entries_transaction_id_fkey";
+            columns: ["transaction_id"];
+            isOneToOne: false;
+            referencedRelation: "ledger_transactions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ledger_transactions: {
+        Row: {
+          created_at: string;
+          description: string;
+          id: string;
+          job_id: string | null;
+          occurred_at: string;
+          payment_id: string | null;
+          payout_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          description: string;
+          id?: string;
+          job_id?: string | null;
+          occurred_at?: string;
+          payment_id?: string | null;
+          payout_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          description?: string;
+          id?: string;
+          job_id?: string | null;
+          occurred_at?: string;
+          payment_id?: string | null;
+          payout_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ledger_transactions_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ledger_transactions_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: false;
+            referencedRelation: "payments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ledger_transactions_payout_id_fkey";
+            columns: ["payout_id"];
+            isOneToOne: false;
+            referencedRelation: "payouts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      payments: {
+        Row: {
+          amount_pesewas: number;
+          business_id: string | null;
+          created_at: string;
+          fee_pesewas: number | null;
+          id: string;
+          job_id: string | null;
+          method: string | null;
+          paid_at: string | null;
+          payer_user_id: string | null;
+          provider: string;
+          provider_reference: string;
+          raw: Json | null;
+          status: Database["public"]["Enums"]["payment_status"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_pesewas: number;
+          business_id?: string | null;
+          created_at?: string;
+          fee_pesewas?: number | null;
+          id?: string;
+          job_id?: string | null;
+          method?: string | null;
+          paid_at?: string | null;
+          payer_user_id?: string | null;
+          provider?: string;
+          provider_reference: string;
+          raw?: Json | null;
+          status?: Database["public"]["Enums"]["payment_status"];
+          updated_at?: string;
+        };
+        Update: {
+          amount_pesewas?: number;
+          business_id?: string | null;
+          created_at?: string;
+          fee_pesewas?: number | null;
+          id?: string;
+          job_id?: string | null;
+          method?: string | null;
+          paid_at?: string | null;
+          payer_user_id?: string | null;
+          provider?: string;
+          provider_reference?: string;
+          raw?: Json | null;
+          status?: Database["public"]["Enums"]["payment_status"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payments_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payments_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payments_payer_user_id_fkey";
+            columns: ["payer_user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      payouts: {
+        Row: {
+          agency_id: string | null;
+          amount_pesewas: number;
+          created_at: string;
+          failure_reason: string | null;
+          fee_pesewas: number | null;
+          id: string;
+          job_id: string | null;
+          kind: Database["public"]["Enums"]["payout_kind"];
+          paid_at: string | null;
+          provider: string;
+          provider_reference: string | null;
+          recipient_msisdn: string | null;
+          recipient_name: string | null;
+          status: Database["public"]["Enums"]["payout_status"];
+          tasker_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agency_id?: string | null;
+          amount_pesewas: number;
+          created_at?: string;
+          failure_reason?: string | null;
+          fee_pesewas?: number | null;
+          id?: string;
+          job_id?: string | null;
+          kind: Database["public"]["Enums"]["payout_kind"];
+          paid_at?: string | null;
+          provider?: string;
+          provider_reference?: string | null;
+          recipient_msisdn?: string | null;
+          recipient_name?: string | null;
+          status?: Database["public"]["Enums"]["payout_status"];
+          tasker_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          agency_id?: string | null;
+          amount_pesewas?: number;
+          created_at?: string;
+          failure_reason?: string | null;
+          fee_pesewas?: number | null;
+          id?: string;
+          job_id?: string | null;
+          kind?: Database["public"]["Enums"]["payout_kind"];
+          paid_at?: string | null;
+          provider?: string;
+          provider_reference?: string | null;
+          recipient_msisdn?: string | null;
+          recipient_name?: string | null;
+          status?: Database["public"]["Enums"]["payout_status"];
+          tasker_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payouts_agency_id_fkey";
+            columns: ["agency_id"];
+            isOneToOne: false;
+            referencedRelation: "agencies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payouts_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payouts_tasker_id_fkey";
+            columns: ["tasker_id"];
+            isOneToOne: false;
+            referencedRelation: "taskers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      profiles: {
+        Row: {
+          created_at: string;
+          full_name: string | null;
+          id: string;
+          is_ops: boolean;
+          phone: string | null;
+          photo_url: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          full_name?: string | null;
+          id: string;
+          is_ops?: boolean;
+          phone?: string | null;
+          photo_url?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          full_name?: string | null;
+          id?: string;
+          is_ops?: boolean;
+          phone?: string | null;
+          photo_url?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      rate_cards: {
+        Row: {
+          activated_at: string | null;
+          created_at: string;
+          id: string;
+          name: string;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          activated_at?: string | null;
+          created_at?: string;
+          id?: string;
+          name: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          activated_at?: string | null;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      rate_items: {
+        Row: {
+          category_id: string;
+          code: string;
+          created_at: string;
+          description: string | null;
+          id: string;
+          is_addon: boolean;
+          max_quantity: number | null;
+          min_quantity: number;
+          name: string;
+          quantity_step: number;
+          rate_card_id: string;
+          sort_order: number;
+          unit: Database["public"]["Enums"]["pricing_unit"];
+          unit_price_pesewas: number;
+          updated_at: string;
+          zone_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          category_id: string;
+          code: string;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          is_addon?: boolean;
+          max_quantity?: number | null;
+          min_quantity?: number;
+          name: string;
+          quantity_step?: number;
+          rate_card_id: string;
+          sort_order?: number;
+          unit: Database["public"]["Enums"]["pricing_unit"];
+          unit_price_pesewas: number;
+          updated_at?: string;
+          zone_id?: string | null;
+        };
+        Update: {
+          category_id?: string;
+          code?: string;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          is_addon?: boolean;
+          max_quantity?: number | null;
+          min_quantity?: number;
+          name?: string;
+          quantity_step?: number;
+          rate_card_id?: string;
+          sort_order?: number;
+          unit?: Database["public"]["Enums"]["pricing_unit"];
+          unit_price_pesewas?: number;
+          updated_at?: string;
+          zone_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rate_items_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "service_categories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "rate_items_rate_card_id_fkey";
+            columns: ["rate_card_id"];
+            isOneToOne: false;
+            referencedRelation: "rate_cards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "rate_items_zone_id_fkey";
+            columns: ["zone_id"];
+            isOneToOne: false;
+            referencedRelation: "zones";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      service_categories: {
+        Row: {
+          code: string;
+          created_at: string;
+          description: string | null;
+          enabled: boolean;
+          id: string;
+          name: string;
+          pricing_model: Database["public"]["Enums"]["pricing_model"];
+          sort_order: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          created_at?: string;
+          description?: string | null;
+          enabled?: boolean;
+          id?: string;
+          name: string;
+          pricing_model?: Database["public"]["Enums"]["pricing_model"];
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Update: {
+          code?: string;
+          created_at?: string;
+          description?: string | null;
+          enabled?: boolean;
+          id?: string;
+          name?: string;
+          pricing_model?: Database["public"]["Enums"]["pricing_model"];
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      sites: {
+        Row: {
+          access_notes: string | null;
+          address_text: string | null;
+          archived_at: string | null;
+          business_id: string | null;
+          created_at: string;
+          id: string;
+          landmark: string | null;
+          latitude: number | null;
+          longitude: number | null;
+          name: string;
+          owner_user_id: string | null;
+          updated_at: string;
+          zone_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          access_notes?: string | null;
+          address_text?: string | null;
+          archived_at?: string | null;
+          business_id?: string | null;
+          created_at?: string;
+          id?: string;
+          landmark?: string | null;
+          latitude?: number | null;
+          longitude?: number | null;
+          name: string;
+          owner_user_id?: string | null;
+          updated_at?: string;
+          zone_id?: string | null;
+        };
+        Update: {
+          access_notes?: string | null;
+          address_text?: string | null;
+          archived_at?: string | null;
+          business_id?: string | null;
+          created_at?: string;
+          id?: string;
+          landmark?: string | null;
+          latitude?: number | null;
+          longitude?: number | null;
+          name?: string;
+          owner_user_id?: string | null;
+          updated_at?: string;
+          zone_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sites_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sites_owner_user_id_fkey";
+            columns: ["owner_user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sites_zone_id_fkey";
+            columns: ["zone_id"];
+            isOneToOne: false;
+            referencedRelation: "zones";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tasker_skills: {
+        Row: {
+          category_id: string;
+          tasker_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category_id: string;
+          tasker_id: string;
+        };
+        Update: {
+          category_id?: string;
+          tasker_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tasker_skills_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "service_categories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tasker_skills_tasker_id_fkey";
+            columns: ["tasker_id"];
+            isOneToOne: false;
+            referencedRelation: "taskers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tasker_zones: {
+        Row: {
+          tasker_id: string;
+          zone_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          tasker_id: string;
+          zone_id: string;
+        };
+        Update: {
+          tasker_id?: string;
+          zone_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tasker_zones_tasker_id_fkey";
+            columns: ["tasker_id"];
+            isOneToOne: false;
+            referencedRelation: "taskers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tasker_zones_zone_id_fkey";
+            columns: ["zone_id"];
+            isOneToOne: false;
+            referencedRelation: "zones";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      taskers: {
+        Row: {
+          access_level: number;
+          agency_id: string | null;
+          completed_jobs: number;
+          created_at: string;
+          id: string;
+          status: Database["public"]["Enums"]["tasker_status"];
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          access_level?: number;
+          agency_id?: string | null;
+          completed_jobs?: number;
+          created_at?: string;
+          id?: string;
+          status?: Database["public"]["Enums"]["tasker_status"];
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          access_level?: number;
+          agency_id?: string | null;
+          completed_jobs?: number;
+          created_at?: string;
+          id?: string;
+          status?: Database["public"]["Enums"]["tasker_status"];
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "taskers_agency_id_fkey";
+            columns: ["agency_id"];
+            isOneToOne: false;
+            referencedRelation: "agencies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "taskers_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      zones: {
+        Row: {
+          code: string;
+          created_at: string;
+          enabled: boolean;
+          id: string;
+          name: string;
+          sort_order: number;
+          transport_advance_pesewas: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          created_at?: string;
+          enabled?: boolean;
+          id?: string;
+          name: string;
+          sort_order?: number;
+          transport_advance_pesewas?: number;
+          updated_at?: string;
+        };
+        Update: {
+          code?: string;
+          created_at?: string;
+          enabled?: boolean;
+          id?: string;
+          name?: string;
+          sort_order?: number;
+          transport_advance_pesewas?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      transition_job: {
+        Args: {
+          p_actor_kind: Database["public"]["Enums"]["actor_kind"];
+          p_actor_user_id?: string;
+          p_job_id: string;
+          p_reason?: string;
+          p_to_status: Database["public"]["Enums"]["job_status"];
+        };
+        Returns: {
+          assigned_tasker_id: string | null;
+          business_id: string | null;
+          cancel_reason: string | null;
+          category_id: string;
+          commission_pesewas: number | null;
+          commission_rule_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          customer_notes: string | null;
+          customer_user_id: string;
+          id: string;
+          price_pesewas: number | null;
+          quote_expires_at: string | null;
+          rate_card_id: string | null;
+          ref: string;
+          scheduled_end: string | null;
+          scheduled_start: string;
+          site_id: string;
+          source: Database["public"]["Enums"]["channel_kind"];
+          status: Database["public"]["Enums"]["job_status"];
+          tasker_payout_pesewas: number | null;
+          updated_at: string;
+          zone_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "jobs";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+    };
+    Enums: {
+      actor_kind: "customer" | "business_member" | "tasker" | "agency" | "ops" | "agent" | "system";
+      agency_role: "owner" | "dispatcher";
+      business_role: "owner" | "admin" | "member";
+      channel_kind: "whatsapp" | "telegram" | "web";
+      commission_kind: "one_off_individual" | "one_off_agency" | "recurring";
+      job_status:
+        | "requested"
+        | "quoted"
+        | "paid"
+        | "assigned"
+        | "in_progress"
+        | "completed"
+        | "confirmed"
+        | "paid_out"
+        | "disputed"
+        | "cancelled";
+      ledger_account_kind: "asset" | "liability" | "revenue" | "expense";
+      payment_status: "pending" | "succeeded" | "failed" | "refunded" | "partially_refunded";
+      payout_kind: "advance" | "balance";
+      payout_status: "pending" | "processing" | "paid" | "failed" | "reversed";
+      pricing_model: "rate_card" | "quote";
+      pricing_unit:
+        | "per_job"
+        | "per_room"
+        | "per_sqm"
+        | "per_kg"
+        | "per_load"
+        | "per_item"
+        | "per_hour";
+      tasker_status: "applicant" | "vetting" | "active" | "suspended" | "offboarded";
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
+  public: {
+    Enums: {
+      actor_kind: ["customer", "business_member", "tasker", "agency", "ops", "agent", "system"],
+      agency_role: ["owner", "dispatcher"],
+      business_role: ["owner", "admin", "member"],
+      channel_kind: ["whatsapp", "telegram", "web"],
+      commission_kind: ["one_off_individual", "one_off_agency", "recurring"],
+      job_status: [
+        "requested",
+        "quoted",
+        "paid",
+        "assigned",
+        "in_progress",
+        "completed",
+        "confirmed",
+        "paid_out",
+        "disputed",
+        "cancelled",
+      ],
+      ledger_account_kind: ["asset", "liability", "revenue", "expense"],
+      payment_status: ["pending", "succeeded", "failed", "refunded", "partially_refunded"],
+      payout_kind: ["advance", "balance"],
+      payout_status: ["pending", "processing", "paid", "failed", "reversed"],
+      pricing_model: ["rate_card", "quote"],
+      pricing_unit: [
+        "per_job",
+        "per_room",
+        "per_sqm",
+        "per_kg",
+        "per_load",
+        "per_item",
+        "per_hour",
+      ],
+      tasker_status: ["applicant", "vetting", "active", "suspended", "offboarded"],
+    },
+  },
+} as const;

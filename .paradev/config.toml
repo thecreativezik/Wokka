@@ -12,7 +12,11 @@ run = "./.paradev/run.sh"
 default = true
 
 [archive]
-run = ["node .paradev/port.mjs release"]
+# Frees the port pair and deletes this worktree's local Supabase (its data goes with the worktree).
+run = [
+  "node .paradev/port.mjs release",
+  "pnpm -s supabase stack destroy --yes || true",
+]
 
 [ports.web]
 default = 3000
