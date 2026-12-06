@@ -267,4 +267,77 @@ begin
   assert v_pay.needs_review and v_pay.review_reason like '%while the job was paid%', 'double payment flagged';
 end $$;
 
+-- ---------- lifecycle ----------
+insert into auth.users (id, phone) values ('00000000-0000-0000-0000-0000000000d3', '233200000005');
+insert into public.taskers (id, user_id, status)
+values ('00000000-0000-0000-0000-0000000000d4', '00000000-0000-0000-0000-0000000000d3', 'active');
+
+do $$
+declare
+  v_job uuid := (select id from public.jobs where customer_notes = 'Gate code 1234');  -- paid above
+  v_rule uuid := (select id from public.commission_rules where kind = 'one_off_individual' and valid_to is null);
+  v_second uuid;
+begin
+  perform pg_temp.expect_error(format($q$select public.assign_job(%L, '00000000-0000-0000-0000-0000000000d2', %L, 1, 1, 'ops', null, 'x')$q$, v_job, v_rule),
+    '%does not equal price%');
+  perform public.assign_job(v_job, '00000000-0000-0000-0000-0000000000d2', v_rule, 2100, 9900, 'ops', null, 'dispatched');
+  assert (select status from public.jobs where id = v_job) = 'assigned', 'assigned';
+
+  perform public.replace_no_show(v_job, '00000000-0000-0000-0000-0000000000d4', v_rule, 2100, 9900, 'ops', null);
+  assert (select assigned_tasker_id from public.jobs where id = v_job) = '00000000-0000-0000-0000-0000000000d4', 'standby assigned';
+  assert (select kind::text || '/' || status::text from public.incidents where job_id = v_job) = 'no_show/resolved', 'no-show logged';
+  assert (select array_agg(reason order by id) from public.job_events where job_id = v_job and id > 0)
+         @> array['tasker no-show', 'standby replacement'], 'replacement history';
+
+  perform pg_temp.expect_error(format($q$select public.complete_job(%L, now(), null)$q$, v_job), '%expected {in_progress}%');
+  perform public.check_in_job(v_job, now(), 5.6, -0.18, null, array['https://example.com/b1.jpg', 'https://example.com/b2.jpg']);
+  assert (select status from public.jobs where id = v_job) = 'in_progress', 'checked in';
+  assert (select actor_kind from public.job_events where job_id = v_job and to_status = 'in_progress') = 'tasker', 'tasker actor';
+  perform public.complete_job(v_job, now(), array['https://example.com/a1.jpg']);
+  assert (select count(*) from public.job_photos where job_id = v_job) = 3, 'photos saved';
+
+  perform public.confirm_job(v_job, 'business_member', '00000000-0000-0000-0000-0000000000b1', 5::smallint, 'Spotless', 'confirmed by customer');
+  assert (select status from public.jobs where id = v_job) = 'confirmed', 'confirmed';
+  assert (select score from public.ratings where job_id = v_job) = 5, 'rated';
+  assert (select amount_pesewas from public.payouts where job_id = v_job and kind = 'balance') = 9900, 'payout queued';
+  assert (select completed_jobs from public.taskers where id = '00000000-0000-0000-0000-0000000000d4') = 1, 'tasker credited';
+
+  -- A second job: reported instead of confirmed.
+  v_second := public.create_job(
+    '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002',
+    (select id from public.service_categories where code = 'cleaning_regular'), (select id from public.zones where code = 'osu'),
+    now() + interval '3 days', (select id from public.rate_cards where status = 'active'), 6000, now() + interval '1 hour',
+    'second', 'web', 'business_member',
+    jsonb_build_array(jsonb_build_object('rate_item_id', (select id from public.rate_items where code = 'standard_room'),
+      'description', 'Room', 'unit', 'per_room', 'quantity', 1, 'unit_price_pesewas', 6000, 'total_pesewas', 6000)));
+  perform public.transition_job(v_second, 'paid', 'system');
+  perform public.assign_job(v_second, '00000000-0000-0000-0000-0000000000d2', v_rule, 1050, 4950, 'ops', null, 'dispatched');
+  perform public.check_in_job(v_second, now(), null, null, null, null);
+  perform public.complete_job(v_second, now(), null);
+  perform public.report_job_issue(v_second, 'quality', 'Kitchen floor was left sticky.', 'business_member', '00000000-0000-0000-0000-0000000000b1');
+  assert (select status from public.jobs where id = v_second) = 'disputed', 'disputed';
+  assert (select status from public.incidents where job_id = v_second) = 'open', 'incident open';
+  assert not exists (select 1 from public.payouts where job_id = v_second), 'payout held';
+end $$;
+
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
+do $$ begin
+  assert (select count(*) from public.job_photos) = 3, 'owner sees job photos';
+  assert (select count(*) from public.incidents) = 2, 'owner sees incidents';
+  assert (select count(*) from public.ratings) = 1, 'owner sees ratings';
+  perform pg_temp.expect_error($q$select public.confirm_job(null, null, null, null, null, null)$q$, 'permission denied%');
+end $$;
+commit;
+
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
+do $$ begin
+  assert (select count(*) from public.job_photos) = 0, 'stranger sees no photos';
+  assert (select count(*) from public.incidents) = 0, 'stranger sees no incidents';
+end $$;
+commit;
+
 \echo 'ALL CHECKS PASSED'

@@ -15,6 +15,7 @@ import type {
   Deps,
   JobRef,
   JobsStore,
+  LifecycleStore,
   PaymentRecord,
   PaymentsStore,
   SiteRef,
@@ -348,6 +349,8 @@ export function fakeDeps(overrides: Partial<Deps> = {}) {
     sites: sitesStore,
     jobs: jobsStore,
     payments: paymentsStore,
+    lifecycle: fakeLifecycle(),
+    demo: null,
     gateway: null,
     paymentEmailDomain: "customers.wokka.invalid",
     now: () => NOW,
@@ -430,4 +433,22 @@ export function fakeGateway() {
     },
   };
   return Object.assign(state, { gateway });
+}
+
+/** Lifecycle steps aren't exercised in unit tests (integration tests cover them); calls fail loudly. */
+function fakeLifecycle(): LifecycleStore {
+  const no = async (): Promise<never> => {
+    throw new Error("lifecycle store not faked in unit tests");
+  };
+  return {
+    get: no,
+    commissionRule: no,
+    taskerAgency: no,
+    assign: no,
+    replaceNoShow: no,
+    checkIn: no,
+    complete: no,
+    confirm: no,
+    reportIssue: no,
+  };
 }

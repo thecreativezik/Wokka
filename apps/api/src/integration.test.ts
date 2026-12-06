@@ -5,11 +5,14 @@
  * rows behind (jobs are append-only by design); `pnpm supabase db reset --local` clears them.
  */
 import {
+  AppConfig,
   BusinessSummary,
   CatalogueResponse,
+  DemoSeedResponse,
   JobDetail,
   ListJobsResponse,
   ListSitesResponse,
+  MeResponse,
   Payment,
   QuoteResponse,
   Session,
@@ -231,5 +234,235 @@ describe.skipIf(!enabled)("API against local Supabase", () => {
 
     const cancel = await call("POST", `/jobs/${job.id}/cancel`, { reason: "changed mind" }, owner);
     expect(cancel.status).toBe(422);
+  });
+
+  describe("demo mode", () => {
+    // Untouched demo dependencies: demo login and the demo payment provider.
+    const demoApp = enabled ? createApp(depsFromEnv()) : null;
+    const demoCall = (method: string, path: string, body?: unknown, token?: string) => {
+      if (!demoApp) throw new Error("integration tests need SUPABASE_URL");
+      return demoApp.request(path, {
+        method,
+        headers: {
+          ...(body === undefined ? {} : { "content-type": "application/json" }),
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+    };
+    const randomGhanaPhone = () =>
+      `+23353${String(Math.floor(Math.random() * 1e7)).padStart(7, "0")}`;
+
+    it("reports itself in /config", async () => {
+      const config = AppConfig.parse(await (await demoCall("GET", "/config")).json());
+      expect(config.demoMode).toBe(true);
+      expect(config.demo?.otpCode).toBe("123456");
+    });
+
+    it("logs in any Ghana number with the demo code, and only that code", async () => {
+      const phone = randomGhanaPhone();
+      expect((await demoCall("POST", "/auth/otp", { phone })).status).toBe(202);
+      expect((await demoCall("POST", "/auth/verify", { phone, code: "000000" })).status).toBe(401);
+      const first = Session.parse(
+        await (await demoCall("POST", "/auth/verify", { phone, code: "123456" })).json(),
+      );
+      const again = Session.parse(
+        await (await demoCall("POST", "/auth/verify", { phone, code: "123456" })).json(),
+      );
+      const me = MeResponse.parse(
+        await (await demoCall("GET", "/me", undefined, again.accessToken)).json(),
+      );
+      expect(me.user.phone).toBe(phone);
+      expect(first.accessToken).not.toBe("");
+      expect((await demoCall("POST", "/auth/otp", { phone: "+2348012345678" })).status).toBe(422);
+    });
+
+    it("walks a job from booking to confirmed with a rating", async () => {
+      const phone = randomGhanaPhone();
+      await demoCall("POST", "/auth/otp", { phone });
+      const token = Session.parse(
+        await (await demoCall("POST", "/auth/verify", { phone, code: "123456" })).json(),
+      ).accessToken;
+      const biz = BusinessSummary.parse(
+        await (await demoCall("POST", "/businesses", { name: "Demo walk" }, token)).json(),
+      );
+      const s = Site.parse(
+        await (
+          await demoCall(
+            "POST",
+            `/businesses/${biz.id}/sites`,
+            { name: "Flat 1", zoneId: site.zone?.id },
+            token,
+          )
+        ).json(),
+      );
+      const request = {
+        categoryCode: "cleaning_regular",
+        siteId: s.id,
+        scheduledStart: start(4),
+        items,
+      };
+      const job = JobDetail.parse(await (await demoCall("POST", "/jobs", request, token)).json());
+
+      const failed = Payment.parse(
+        await (
+          await demoCall(
+            "POST",
+            `/jobs/${job.id}/pay`,
+            { method: "mobile_money", phone: "+233200000000", network: "mtn" },
+            token,
+          )
+        ).json(),
+      );
+      expect(failed.status).toBe("failed");
+      const pending = Payment.parse(
+        await (
+          await demoCall(
+            "POST",
+            `/jobs/${job.id}/pay`,
+            { method: "mobile_money", phone: "+233551234987", network: "mtn" },
+            token,
+          )
+        ).json(),
+      );
+      expect(pending).toMatchObject({ status: "pending", nextAction: "approve_on_phone" });
+      await new Promise((r) => setTimeout(r, 5_500));
+      expect(
+        Payment.parse(
+          await (await demoCall("GET", `/payments/${pending.id}`, undefined, token)).json(),
+        ).status,
+      ).toBe("succeeded");
+
+      const act = async (action: string) => {
+        return JobDetail.parse(
+          await (await demoCall("POST", `/demo/jobs/${job.id}/actions`, { action }, token)).json(),
+        );
+      };
+      expect((await act("assign")).tasker?.name).toBe("Ama Mensah");
+      const replaced = await act("no_show");
+      expect(replaced.tasker?.name).toBe("Kojo Asante");
+      expect(replaced.incidents).toEqual([
+        expect.objectContaining({ kind: "no_show", status: "resolved" }),
+      ]);
+      const arrived = await act("check_in");
+      expect(arrived).toMatchObject({ status: "in_progress" });
+      expect(arrived.arrivedAt).not.toBeNull();
+      const done = await act("complete");
+      expect(done.status).toBe("completed");
+      expect(done.photos.map((p) => p.kind)).toEqual(["before", "before", "after", "after"]);
+      expect(done.autoConfirmAt).not.toBeNull();
+      expect(
+        (await demoCall("POST", `/demo/jobs/${job.id}/actions`, { action: "assign" }, token))
+          .status,
+      ).toBe(422);
+
+      const confirmed = JobDetail.parse(
+        await (
+          await demoCall("POST", `/jobs/${job.id}/confirm`, { rating: 5, comment: "Great" }, token)
+        ).json(),
+      );
+      expect(confirmed).toMatchObject({
+        status: "confirmed",
+        rating: { score: 5, comment: "Great" },
+      });
+      expect(
+        (await demoCall("POST", `/demo/jobs/${job.id}/actions`, { action: "assign" }, stranger))
+          .status,
+      ).toBe(404);
+    }, 30_000);
+
+    it("reports an issue on a finished job", async () => {
+      const job = JobDetail.parse(
+        await (
+          await call(
+            "POST",
+            "/jobs",
+            { categoryCode: "cleaning_regular", siteId: site.id, scheduledStart: start(6), items },
+            owner,
+          )
+        ).json(),
+      );
+      // Mark paid through the fake provider used by `app`, then drive it with demo actions.
+      const pay = Payment.parse(
+        await (
+          await call(
+            "POST",
+            `/jobs/${job.id}/pay`,
+            { method: "mobile_money", phone: "+233551234987", network: "mtn" },
+            owner,
+          )
+        ).json(),
+      );
+      clock = new Date(Date.now() + 10_000);
+      provider.nextVerify = {
+        ...provider.nextVerify,
+        status: "succeeded",
+        amountPesewas: job.total?.amount ?? 0,
+        paidAt: clock.toISOString(),
+      };
+      await call("GET", `/payments/${pay.id}`, undefined, owner);
+      for (const action of ["assign", "check_in", "complete"]) {
+        expect(
+          (await demoCall("POST", `/demo/jobs/${job.id}/actions`, { action }, owner)).status,
+        ).toBe(200);
+      }
+      expect(
+        (await call("POST", `/jobs/${job.id}/issues`, { description: "too short" }, owner)).status,
+      ).toBe(400);
+      const res = await call(
+        "POST",
+        `/jobs/${job.id}/issues`,
+        { kind: "damage", description: "A vase in the lounge was chipped." },
+        owner,
+      );
+      expect(res.status).toBe(201);
+      const disputed = JobDetail.parse(await res.json());
+      expect(disputed.status).toBe("disputed");
+      expect(disputed.incidents.at(-1)).toMatchObject({ kind: "damage", status: "open" });
+      expect((await call("POST", `/jobs/${job.id}/confirm`, { rating: 4 }, owner)).status).toBe(
+        422,
+      );
+    }, 30_000);
+
+    it("seeds a week of demo data for the caller", async () => {
+      const phone = randomGhanaPhone();
+      await demoCall("POST", "/auth/otp", { phone });
+      const token = Session.parse(
+        await (await demoCall("POST", "/auth/verify", { phone, code: "123456" })).json(),
+      ).accessToken;
+      const res = await demoCall("POST", "/demo/seed", undefined, token);
+      expect(res.status).toBe(201);
+      const seeded = DemoSeedResponse.parse(await res.json());
+      expect(seeded.siteIds).toHaveLength(4);
+      expect(seeded.jobIds).toHaveLength(11);
+      const jobs = ListJobsResponse.parse(
+        await (
+          await demoCall(
+            "GET",
+            `/jobs?businessId=${seeded.businessId}&limit=50&order=asc`,
+            undefined,
+            token,
+          )
+        ).json(),
+      );
+      expect(new Set(jobs.items.map((j) => j.status))).toEqual(
+        new Set([
+          "confirmed",
+          "disputed",
+          "completed",
+          "in_progress",
+          "assigned",
+          "paid",
+          "quoted",
+          "cancelled",
+        ]),
+      );
+      const sites = ListSitesResponse.parse(
+        await (
+          await demoCall("GET", `/businesses/${seeded.businessId}/sites`, undefined, token)
+        ).json(),
+      );
+      expect(sites.items).toHaveLength(4);
+    }, 60_000);
   });
 });

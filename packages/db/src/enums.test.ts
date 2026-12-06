@@ -25,6 +25,10 @@ const pairs = {
   payout_kind: contracts.PayoutKind,
   payout_status: contracts.PayoutStatus,
   ledger_account_kind: contracts.LedgerAccountKind,
+  incident_kind: contracts.IncidentKind,
+  incident_status: contracts.IncidentStatus,
+  photo_kind: contracts.PhotoKind,
+  rating_direction: contracts.RatingDirection,
 };
 
 function pgEnums(): Map<string, string[]> {

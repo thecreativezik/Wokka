@@ -23,8 +23,8 @@ describe("route registry", () => {
 });
 
 describe("live routes", () => {
-  it("cover everything except the endpoints still to come", () => {
+  it("cover every route", () => {
     const pending = all.filter(([, r]) => !r.live).map(([name]) => name);
-    expect(pending).toEqual(["confirmJob", "reportIssue"]);
+    expect(pending).toEqual([]);
   });
 });

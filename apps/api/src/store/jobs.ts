@@ -146,7 +146,7 @@ export function createSupabaseJobsStore(config: DbConfig): JobsStore {
       if (job.error) fail(job.error);
       if (!job.data) return null;
       const row = job.data as Row;
-      const [lines, events, cards] = await Promise.all([
+      const [lines, events, cards, arrival, photos, rating, incidents] = await Promise.all([
         client
           .from("job_line_items")
           .select("rate_item_id, description, unit, quantity, unit_price_pesewas, total_pesewas")
@@ -158,20 +158,58 @@ export function createSupabaseJobsStore(config: DbConfig): JobsStore {
           .eq("job_id", jobId)
           .order("id"),
         taskerCards(row.assigned_tasker_id ? [row.assigned_tasker_id] : []),
+        client
+          .from("job_checkins")
+          .select("at")
+          .eq("job_id", jobId)
+          .eq("kind", "arrival")
+          .order("at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        client
+          .from("job_photos")
+          .select("id, kind, url, taken_at")
+          .eq("job_id", jobId)
+          .order("taken_at"),
+        client
+          .from("ratings")
+          .select("score, comment, created_at")
+          .eq("job_id", jobId)
+          .eq("direction", "customer_to_tasker")
+          .maybeSingle(),
+        client
+          .from("incidents")
+          .select("id, kind, status, description, outcome, created_at, resolved_at")
+          .eq("job_id", jobId)
+          .order("created_at"),
       ]);
-      if (lines.error) fail(lines.error);
-      if (events.error) fail(events.error);
+      for (const r of [lines, events, arrival, photos, rating, incidents])
+        if (r.error) fail(r.error);
+      if (lines.error || events.error || photos.error || incidents.error)
+        throw new Error("unreachable");
       const completedAt =
         row.status === "completed"
           ? events.data.findLast((e) => e.to_status === "completed")?.created_at
           : undefined;
       return {
         ...toSummary(row, cards),
-        // Check-ins, photos, ratings and incidents arrive with the tasker flow.
-        arrivedAt: null,
-        photos: [],
-        rating: null,
-        incidents: [],
+        arrivedAt: arrival.data?.at ?? null,
+        // Uploaded photos (storage_path, signed URLs) arrive with the WhatsApp tasker flow.
+        photos: photos.data.flatMap((p) =>
+          p.url ? [{ id: p.id, kind: p.kind, url: p.url, takenAt: p.taken_at }] : [],
+        ),
+        rating: rating.data
+          ? { score: rating.data.score, comment: rating.data.comment, at: rating.data.created_at }
+          : null,
+        incidents: incidents.data.map((i) => ({
+          id: i.id,
+          kind: i.kind,
+          status: i.status,
+          description: i.description,
+          outcome: i.outcome,
+          createdAt: i.created_at,
+          resolvedAt: i.resolved_at,
+        })),
         autoConfirmAt: completedAt
           ? new Date(new Date(completedAt).getTime() + AUTO_CONFIRM_HOURS * 3_600_000).toISOString()
           : null,

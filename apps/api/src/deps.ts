@@ -1,6 +1,16 @@
-import { loadConfig } from "./config";
+import { demoModeEnabled, loadConfig } from "./config";
+import { createDemoAuthStore } from "./demo/auth";
+import { createDemoGateway } from "./demo/gateway";
+import {
+  createDemoSettings,
+  DEMO_APPROVE_AFTER_SECONDS,
+  DEMO_FAILING_PHONE,
+  DEMO_OTP_CODE,
+} from "./demo/setup";
+import type { PaymentGateway } from "./payments/gateway";
 import { createPaystackGateway } from "./payments/paystack";
 import { createSupabaseJobsStore } from "./store/jobs";
+import { createSupabaseLifecycleStore } from "./store/lifecycle";
 import { createSupabasePaymentsStore } from "./store/payments";
 import { createSupabaseSitesStore } from "./store/sites";
 import { createSupabaseAuthStore, createSupabaseDataStore } from "./store/supabase";
@@ -9,28 +19,51 @@ import type { Deps } from "./store/types";
 /** Real dependencies from the environment. Throws a readable error when config is missing. */
 export function depsFromEnv(): Deps {
   const config = loadConfig();
+  const demoMode = demoModeEnabled(config);
   const db = {
     url: config.SUPABASE_URL,
     publishableKey: config.SUPABASE_PUBLISHABLE_KEY,
     secretKey: config.SUPABASE_SECRET_KEY,
   };
-  return {
-    auth: createSupabaseAuthStore(db),
+  const now = () => new Date();
+  const payments = createSupabasePaymentsStore(db);
+  const realAuth = createSupabaseAuthStore(db);
+
+  let gateway: PaymentGateway | null = null;
+  if (config.PAYSTACK_SECRET_KEY) {
+    gateway = createPaystackGateway({
+      secretKey: config.PAYSTACK_SECRET_KEY,
+      webhookSecret: config.PAYSTACK_WEBHOOK_SECRET,
+    });
+  } else if (demoMode) {
+    gateway = createDemoGateway({
+      now,
+      approveAfterSeconds: DEMO_APPROVE_AFTER_SECONDS,
+      failingLocalPhone: `0${DEMO_FAILING_PHONE.slice(4)}`,
+      otpCode: DEMO_OTP_CODE,
+      lookup: (reference) => payments.getByReference(reference),
+    });
+  }
+
+  const base: Omit<Deps, "demo"> = {
+    auth: demoMode ? createDemoAuthStore(db, realAuth, DEMO_OTP_CODE) : realAuth,
     data: createSupabaseDataStore(db),
     sites: createSupabaseSitesStore(db),
     jobs: createSupabaseJobsStore(db),
-    payments: createSupabasePaymentsStore(db),
-    gateway: config.PAYSTACK_SECRET_KEY
-      ? createPaystackGateway({
-          secretKey: config.PAYSTACK_SECRET_KEY,
-          webhookSecret: config.PAYSTACK_WEBHOOK_SECRET,
-        })
-      : null,
+    payments,
+    lifecycle: createSupabaseLifecycleStore(db),
+    gateway,
     paymentEmailDomain: config.PAYMENT_EMAIL_DOMAIN,
-    now: () => new Date(),
+    now,
     webOrigins: config.WEB_ORIGIN.split(",")
       .map((o) => o.trim())
       .filter(Boolean),
     checkResponses: config.NODE_ENV !== "production",
   };
+  const deps: Deps = { ...base, demo: demoMode ? createDemoSettings(db, base) : null };
+  if (demoMode)
+    console.warn(
+      "api: DEMO MODE — any Ghana number logs in with code 123456; payments are simulated.",
+    );
+  return deps;
 }

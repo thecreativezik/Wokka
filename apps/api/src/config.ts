@@ -14,6 +14,10 @@ const Env = z.object({
   PAYSTACK_WEBHOOK_SECRET: z.string().optional(),
   /** Paystack needs an email per customer; we don't collect them, so we send <phone>@this. */
   PAYMENT_EMAIL_DOMAIN: z.string().default("customers.wokka.invalid"),
+  /** "1" or "0". Defaults on outside production. Refused in production. */
+  DEMO_MODE: z.enum(["0", "1"]).optional(),
+  /** Set by Vercel: "production" | "preview" | "development". */
+  VERCEL_ENV: z.string().optional(),
 });
 
 export type Config = z.infer<typeof Env>;
@@ -25,4 +29,23 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`apps/api is misconfigured:\n${problems}`);
   }
   return parsed.data;
+}
+
+export function isProduction(config: Pick<Config, "NODE_ENV" | "VERCEL_ENV">): boolean {
+  return config.NODE_ENV === "production" || config.VERCEL_ENV === "production";
+}
+
+/**
+ * Demo mode: fake login, fake payments, lifecycle controls, seed data. On by default in local
+ * development, off when DEMO_MODE=0, and impossible in production: asking for it there stops
+ * the API from starting rather than silently running a production API with a fake login.
+ */
+export function demoModeEnabled(
+  config: Pick<Config, "NODE_ENV" | "VERCEL_ENV" | "DEMO_MODE">,
+): boolean {
+  if (isProduction(config)) {
+    if (config.DEMO_MODE === "1") throw new Error("DEMO_MODE=1 is not allowed in production.");
+    return false;
+  }
+  return config.DEMO_MODE !== "0";
 }

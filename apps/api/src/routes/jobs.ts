@@ -84,3 +84,62 @@ export function registerJobRoutes(app: Hono, deps: Deps) {
     return job;
   });
 }
+
+export function registerAfterJobRoutes(app: Hono, deps: Deps) {
+  /** The job as the booker sees it, or 404/403. */
+  async function bookedJob(user: AuthUser, jobId: string) {
+    const ref = await deps.jobs.getRef(user, jobId);
+    if (!ref) throw notFound("Job");
+    const role = await bookerRole(deps, user, ref);
+    if (!role)
+      throw new HttpError(403, "forbidden", "Only the person or business who booked can do this.");
+    const job = await deps.jobs.get(user, jobId);
+    if (!job) throw notFound("Job");
+    return { job, role };
+  }
+
+  mount(app, deps, routes.confirmJob, async ({ user, params, body }) => {
+    const { job, role } = await bookedJob(user, params.jobId);
+    if (job.status !== "completed") {
+      throw new HttpError(
+        422,
+        "not_completed",
+        "You can confirm a job once the tasker has finished.",
+      );
+    }
+    await deps.lifecycle.confirm(
+      job.id,
+      { kind: role, userId: user.id },
+      { score: body.rating, comment: body.comment ?? null },
+      "confirmed by customer",
+    );
+    const after = await deps.jobs.get(user, job.id);
+    if (!after) throw notFound("Job");
+    return after;
+  });
+
+  mount(app, deps, routes.reportIssue, async ({ user, params, body }) => {
+    const { job, role } = await bookedJob(user, params.jobId);
+    if (job.status !== "in_progress" && job.status !== "completed") {
+      throw new HttpError(
+        422,
+        "cannot_report",
+        "Issues can be reported while the job is underway or just finished.",
+      );
+    }
+    if (job.autoConfirmAt && new Date(job.autoConfirmAt) <= deps.now()) {
+      throw new HttpError(
+        422,
+        "too_late",
+        "The 24-hour window to report a problem has closed. Message us instead.",
+      );
+    }
+    await deps.lifecycle.reportIssue(job.id, body.kind, body.description, {
+      kind: role,
+      userId: user.id,
+    });
+    const after = await deps.jobs.get(user, job.id);
+    if (!after) throw notFound("Job");
+    return after;
+  });
+}

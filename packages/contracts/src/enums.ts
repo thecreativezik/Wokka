@@ -87,3 +87,6 @@ export type IncidentStatus = z.infer<typeof IncidentStatus>;
 
 export const PhotoKind = z.enum(["before", "after", "issue"]);
 export type PhotoKind = z.infer<typeof PhotoKind>;
+
+export const RatingDirection = z.enum(["customer_to_tasker", "tasker_to_customer"]);
+export type RatingDirection = z.infer<typeof RatingDirection>;

@@ -244,6 +244,113 @@ export type Database = {
         };
         Relationships: [];
       };
+      incidents: {
+        Row: {
+          created_at: string;
+          description: string;
+          id: string;
+          job_id: string;
+          kind: Database["public"]["Enums"]["incident_kind"];
+          outcome: string | null;
+          reported_by: string | null;
+          reporter_kind: Database["public"]["Enums"]["actor_kind"];
+          resolved_at: string | null;
+          status: Database["public"]["Enums"]["incident_status"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          description: string;
+          id?: string;
+          job_id: string;
+          kind: Database["public"]["Enums"]["incident_kind"];
+          outcome?: string | null;
+          reported_by?: string | null;
+          reporter_kind: Database["public"]["Enums"]["actor_kind"];
+          resolved_at?: string | null;
+          status?: Database["public"]["Enums"]["incident_status"];
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          description?: string;
+          id?: string;
+          job_id?: string;
+          kind?: Database["public"]["Enums"]["incident_kind"];
+          outcome?: string | null;
+          reported_by?: string | null;
+          reporter_kind?: Database["public"]["Enums"]["actor_kind"];
+          resolved_at?: string | null;
+          status?: Database["public"]["Enums"]["incident_status"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "incidents_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "incidents_reported_by_fkey";
+            columns: ["reported_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      job_checkins: {
+        Row: {
+          at: string;
+          id: string;
+          job_id: string;
+          kind: string;
+          latitude: number | null;
+          longitude: number | null;
+          selfie_path: string | null;
+          tasker_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          at?: string;
+          id?: string;
+          job_id: string;
+          kind: string;
+          latitude?: number | null;
+          longitude?: number | null;
+          selfie_path?: string | null;
+          tasker_id: string;
+        };
+        Update: {
+          at?: string;
+          id?: string;
+          job_id?: string;
+          kind?: string;
+          latitude?: number | null;
+          longitude?: number | null;
+          selfie_path?: string | null;
+          tasker_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "job_checkins_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "job_checkins_tasker_id_fkey";
+            columns: ["tasker_id"];
+            isOneToOne: false;
+            referencedRelation: "taskers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       job_events: {
         Row: {
           actor_kind: Database["public"]["Enums"]["actor_kind"];
@@ -344,6 +451,52 @@ export type Database = {
             columns: ["rate_item_id"];
             isOneToOne: false;
             referencedRelation: "rate_items";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      job_photos: {
+        Row: {
+          id: string;
+          job_id: string;
+          kind: Database["public"]["Enums"]["photo_kind"];
+          storage_path: string | null;
+          taken_at: string;
+          uploaded_by: string | null;
+          url: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          job_id: string;
+          kind: Database["public"]["Enums"]["photo_kind"];
+          storage_path?: string | null;
+          taken_at?: string;
+          uploaded_by?: string | null;
+          url?: string | null;
+        };
+        Update: {
+          id?: string;
+          job_id?: string;
+          kind?: Database["public"]["Enums"]["photo_kind"];
+          storage_path?: string | null;
+          taken_at?: string;
+          uploaded_by?: string | null;
+          url?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "job_photos_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "job_photos_uploaded_by_fkey";
+            columns: ["uploaded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
@@ -957,6 +1110,52 @@ export type Database = {
           },
         ];
       };
+      ratings: {
+        Row: {
+          comment: string | null;
+          created_at: string;
+          direction: Database["public"]["Enums"]["rating_direction"];
+          id: string;
+          job_id: string;
+          rater_user_id: string | null;
+          score: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          comment?: string | null;
+          created_at?: string;
+          direction: Database["public"]["Enums"]["rating_direction"];
+          id?: string;
+          job_id: string;
+          rater_user_id?: string | null;
+          score: number;
+        };
+        Update: {
+          comment?: string | null;
+          created_at?: string;
+          direction?: Database["public"]["Enums"]["rating_direction"];
+          id?: string;
+          job_id?: string;
+          rater_user_id?: string | null;
+          score?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ratings_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ratings_rater_user_id_fkey";
+            columns: ["rater_user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       service_categories: {
         Row: {
           code: string;
@@ -1253,6 +1452,45 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      assign_job: {
+        Args: {
+          p_actor_kind: Database["public"]["Enums"]["actor_kind"];
+          p_actor_user_id: string;
+          p_commission_pesewas: number;
+          p_commission_rule_id: string;
+          p_job_id: string;
+          p_payout_pesewas: number;
+          p_reason: string;
+          p_tasker_id: string;
+        };
+        Returns: undefined;
+      };
+      check_in_job: {
+        Args: {
+          p_at: string;
+          p_before_photo_urls: string[];
+          p_job_id: string;
+          p_latitude: number;
+          p_longitude: number;
+          p_selfie_path: string;
+        };
+        Returns: undefined;
+      };
+      complete_job: {
+        Args: { p_after_photo_urls: string[]; p_at: string; p_job_id: string };
+        Returns: undefined;
+      };
+      confirm_job: {
+        Args: {
+          p_actor_kind: Database["public"]["Enums"]["actor_kind"];
+          p_actor_user_id: string;
+          p_comment: string;
+          p_job_id: string;
+          p_reason: string;
+          p_score: number;
+        };
+        Returns: undefined;
+      };
       create_job: {
         Args: {
           p_actor_kind: Database["public"]["Enums"]["actor_kind"];
@@ -1268,6 +1506,28 @@ export type Database = {
           p_site_id: string;
           p_source: Database["public"]["Enums"]["channel_kind"];
           p_zone_id: string;
+        };
+        Returns: string;
+      };
+      replace_no_show: {
+        Args: {
+          p_actor_kind: Database["public"]["Enums"]["actor_kind"];
+          p_actor_user_id: string;
+          p_commission_pesewas: number;
+          p_commission_rule_id: string;
+          p_job_id: string;
+          p_payout_pesewas: number;
+          p_standby_tasker_id: string;
+        };
+        Returns: string;
+      };
+      report_job_issue: {
+        Args: {
+          p_actor_kind: Database["public"]["Enums"]["actor_kind"];
+          p_actor_user_id: string;
+          p_description: string;
+          p_job_id: string;
+          p_kind: Database["public"]["Enums"]["incident_kind"];
         };
         Returns: string;
       };
@@ -1318,6 +1578,8 @@ export type Database = {
       business_role: "owner" | "admin" | "member";
       channel_kind: "whatsapp" | "telegram" | "web";
       commission_kind: "one_off_individual" | "one_off_agency" | "recurring";
+      incident_kind: "no_show" | "quality" | "damage" | "theft" | "other";
+      incident_status: "open" | "investigating" | "resolved";
       job_status:
         | "requested"
         | "quoted"
@@ -1333,6 +1595,7 @@ export type Database = {
       payment_status: "pending" | "succeeded" | "failed" | "refunded" | "partially_refunded";
       payout_kind: "advance" | "balance";
       payout_status: "pending" | "processing" | "paid" | "failed" | "reversed";
+      photo_kind: "before" | "after" | "issue";
       pricing_model: "rate_card" | "quote";
       pricing_unit:
         | "per_job"
@@ -1342,6 +1605,7 @@ export type Database = {
         | "per_load"
         | "per_item"
         | "per_hour";
+      rating_direction: "customer_to_tasker" | "tasker_to_customer";
       tasker_status: "applicant" | "vetting" | "active" | "suspended" | "offboarded";
     };
     CompositeTypes: {
@@ -1466,6 +1730,8 @@ export const Constants = {
       business_role: ["owner", "admin", "member"],
       channel_kind: ["whatsapp", "telegram", "web"],
       commission_kind: ["one_off_individual", "one_off_agency", "recurring"],
+      incident_kind: ["no_show", "quality", "damage", "theft", "other"],
+      incident_status: ["open", "investigating", "resolved"],
       job_status: [
         "requested",
         "quoted",
@@ -1482,6 +1748,7 @@ export const Constants = {
       payment_status: ["pending", "succeeded", "failed", "refunded", "partially_refunded"],
       payout_kind: ["advance", "balance"],
       payout_status: ["pending", "processing", "paid", "failed", "reversed"],
+      photo_kind: ["before", "after", "issue"],
       pricing_model: ["rate_card", "quote"],
       pricing_unit: [
         "per_job",
@@ -1492,6 +1759,7 @@ export const Constants = {
         "per_item",
         "per_hour",
       ],
+      rating_direction: ["customer_to_tasker", "tasker_to_customer"],
       tasker_status: ["applicant", "vetting", "active", "suspended", "offboarded"],
     },
   },

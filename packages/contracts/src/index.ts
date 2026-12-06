@@ -2,6 +2,7 @@ export * from "./auth";
 export * from "./businesses";
 export * from "./catalogue";
 export * from "./common";
+export * from "./demo";
 export * from "./enums";
 export * from "./health";
 export * from "./jobs";

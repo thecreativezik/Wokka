@@ -1,8 +1,10 @@
 import type {
   ActorKind,
   BusinessSummary,
+  CommissionKind,
   CreateBusinessBody,
   CreateSiteBody,
+  IncidentKind,
   JobDetail,
   JobStatus,
   ListJobsQuery,
@@ -142,12 +144,73 @@ export interface PaymentsStore {
   applyResult(reference: string, result: PaymentResultInput): Promise<PaymentRecord>;
 }
 
+export interface LifecycleJob {
+  id: string;
+  status: JobStatus;
+  pricePesewas: number | null;
+  assignedTaskerId: string | null;
+  businessId: string | null;
+  customerUserId: string;
+}
+
+export interface Split {
+  commissionRuleId: string;
+  commissionPesewas: number;
+  payoutPesewas: number;
+}
+
+export interface Actor {
+  kind: ActorKind;
+  userId: string | null;
+}
+
+/**
+ * The job lifecycle after payment. Service-role writes through the database functions in
+ * *_job_lifecycle.sql; a step attempted from the wrong status throws HttpError 422 wrong_status.
+ */
+export interface LifecycleStore {
+  get(jobId: string): Promise<LifecycleJob | null>;
+  commissionRule(kind: CommissionKind): Promise<{ id: string; rateBps: number }>;
+  taskerAgency(taskerId: string): Promise<string | null>;
+  assign(
+    jobId: string,
+    taskerId: string,
+    split: Split,
+    actor: Actor,
+    reason: string,
+  ): Promise<void>;
+  replaceNoShow(jobId: string, standbyTaskerId: string, split: Split, actor: Actor): Promise<void>;
+  checkIn(jobId: string, at: Date, beforePhotoUrls: string[]): Promise<void>;
+  complete(jobId: string, at: Date, afterPhotoUrls: string[]): Promise<void>;
+  confirm(
+    jobId: string,
+    actor: Actor,
+    rating: { score: number; comment: string | null } | null,
+    reason: string,
+  ): Promise<void>;
+  reportIssue(jobId: string, kind: IncidentKind, description: string, actor: Actor): Promise<void>;
+}
+
+export interface DemoSettings {
+  otpCode: string;
+  approvePaymentAfterSeconds: number;
+  failingPaymentPhone: string;
+  paymentOtpCode: string;
+  /** Creates (once) and returns the demo taskers: primary and standby. */
+  ensureTaskers(): Promise<{ primary: string; standby: string }>;
+  /** Seeds a demo business with sites and a week of jobs for this user. */
+  seed(user: AuthUser): Promise<{ businessId: string; siteIds: string[]; jobIds: string[] }>;
+}
+
 export interface Deps {
   auth: AuthStore;
   data: DataStore;
   sites: SitesStore;
   jobs: JobsStore;
   payments: PaymentsStore;
+  lifecycle: LifecycleStore;
+  /** Non-null only in demo mode (never in production). */
+  demo: DemoSettings | null;
   /** null when no payment provider is configured: pay endpoints answer 503. */
   gateway: PaymentGateway | null;
   /** Domain for the placeholder emails Paystack requires (we don't collect emails). */

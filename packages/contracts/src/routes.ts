@@ -11,6 +11,7 @@ import {
 import { BusinessSummary, CreateBusinessBody } from "./businesses";
 import { CatalogueQuery, CatalogueResponse } from "./catalogue";
 import { Id } from "./common";
+import { AppConfig, DemoJobActionBody, DemoSeedResponse } from "./demo";
 import { HealthResponse } from "./health";
 import {
   CancelJobBody,
@@ -56,6 +57,15 @@ const PaymentParams = z.object({ paymentId: Id });
  * adds or changes an entry first, the frontend builds its client and mocks from it.
  */
 export const routes = {
+  config: {
+    method: "GET",
+    path: "/config",
+    auth: "public",
+    summary: "Public app settings, including whether demo mode is on",
+    response: AppConfig,
+    status: 200,
+    live: true,
+  },
   health: {
     method: "GET",
     path: "/health",
@@ -270,7 +280,7 @@ export const routes = {
     body: ConfirmJobBody,
     response: JobDetail,
     status: 200,
-    live: false,
+    live: true,
   },
   reportIssue: {
     method: "POST",
@@ -281,7 +291,29 @@ export const routes = {
     body: ReportIssueBody,
     response: JobDetail,
     status: 201,
-    live: false,
+    live: true,
+  },
+
+  // ---------- demo mode only (404 otherwise) ----------
+  demoJobAction: {
+    method: "POST",
+    path: "/demo/jobs/:jobId/actions",
+    auth: "user",
+    summary: "Demo: move a job through its lifecycle as ops or the tasker would",
+    params: JobParams,
+    body: DemoJobActionBody,
+    response: JobDetail,
+    status: 200,
+    live: true,
+  },
+  demoSeed: {
+    method: "POST",
+    path: "/demo/seed",
+    auth: "user",
+    summary: "Demo: create a business with sites and a week of jobs for the caller",
+    response: DemoSeedResponse,
+    status: 201,
+    live: true,
   },
 } as const satisfies Record<string, RouteDef>;
 
