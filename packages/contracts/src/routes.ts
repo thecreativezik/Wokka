@@ -70,7 +70,7 @@ export const routes = {
     body: RequestOtpBody,
     response: RequestOtpResponse,
     status: 202,
-    live: false,
+    live: true,
   },
   verifyOtp: {
     method: "POST",
@@ -80,7 +80,7 @@ export const routes = {
     body: VerifyOtpBody,
     response: Session,
     status: 200,
-    live: false,
+    live: true,
   },
   refreshSession: {
     method: "POST",
@@ -90,7 +90,7 @@ export const routes = {
     body: RefreshBody,
     response: Session,
     status: 200,
-    live: false,
+    live: true,
   },
   me: {
     method: "GET",
@@ -99,7 +99,7 @@ export const routes = {
     summary: "The logged-in user, their businesses, agencies and tasker record",
     response: MeResponse,
     status: 200,
-    live: false,
+    live: true,
   },
   updateMe: {
     method: "PATCH",
@@ -109,7 +109,7 @@ export const routes = {
     body: UpdateMeBody,
     response: MeResponse,
     status: 200,
-    live: false,
+    live: true,
   },
 
   // ---------- catalogue and pricing ----------
@@ -121,7 +121,7 @@ export const routes = {
     query: CatalogueQuery,
     response: CatalogueResponse,
     status: 200,
-    live: false,
+    live: true,
   },
   quote: {
     method: "POST",
@@ -131,7 +131,7 @@ export const routes = {
     body: QuoteRequest,
     response: QuoteResponse,
     status: 200,
-    live: false,
+    live: true,
   },
 
   // ---------- sites ----------

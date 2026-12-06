@@ -21,3 +21,24 @@ describe("route registry", () => {
     for (const [name, r] of all) if (r.method === "GET") expect(r.body, name).toBeUndefined();
   });
 });
+
+describe("live routes", () => {
+  it("are the ones apps/api serves today", () => {
+    const live = all
+      .filter(([, r]) => r.live)
+      .map(([name]) => name)
+      .sort();
+    expect(live).toEqual(
+      [
+        "catalogue",
+        "health",
+        "me",
+        "quote",
+        "refreshSession",
+        "requestOtp",
+        "updateMe",
+        "verifyOtp",
+      ].sort(),
+    );
+  });
+});

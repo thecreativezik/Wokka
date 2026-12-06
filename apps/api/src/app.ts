@@ -1,29 +1,36 @@
-import type { HealthResponse } from "@wokka/contracts";
+import { type HealthResponse, routes } from "@wokka/contracts";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { errorResponse } from "./errors";
+import { mount } from "./http";
+import { registerAuthRoutes } from "./routes/auth";
+import { registerCatalogueRoutes } from "./routes/catalogue";
+import type { Deps } from "./store/types";
 
-export const app = new Hono();
+export function createApp(deps: Deps) {
+  const app = new Hono();
 
-const webOrigins = (process.env.WEB_ORIGIN ?? "http://localhost:3000")
-  .split(",")
-  .map((o) => o.trim())
-  .filter(Boolean);
+  app.use("*", cors({ origin: deps.webOrigins, credentials: true }));
 
-app.use("*", cors({ origin: webOrigins, credentials: true }));
+  mount(
+    app,
+    deps,
+    routes.health,
+    async () =>
+      ({
+        status: "ok",
+        service: "api",
+        time: deps.now().toISOString(),
+      }) satisfies HealthResponse,
+  );
 
-app.get("/health", (c) =>
-  c.json({
-    status: "ok",
-    service: "api",
-    time: new Date().toISOString(),
-  } satisfies HealthResponse),
-);
+  registerAuthRoutes(app, deps);
+  registerCatalogueRoutes(app, deps);
 
-app.notFound((c) => c.json({ error: { code: "not_found", message: "Route not found" } }, 404));
+  app.notFound((c) => c.json({ error: { code: "not_found", message: "Route not found" } }, 404));
+  app.onError(errorResponse);
 
-app.onError((err, c) => {
-  console.error(err);
-  return c.json({ error: { code: "internal", message: "Something went wrong" } }, 500);
-});
+  return app;
+}
 
-export type App = typeof app;
+export type App = ReturnType<typeof createApp>;

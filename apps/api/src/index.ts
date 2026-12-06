@@ -1,4 +1,5 @@
 // Vercel entry point: Vercel detects a Hono app exported as default from src/index.ts.
-import { app } from "./app";
+import { createApp } from "./app";
+import { depsFromEnv } from "./deps";
 
-export default app;
+export default createApp(depsFromEnv());
