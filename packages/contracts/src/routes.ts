@@ -13,6 +13,7 @@ import { CatalogueQuery, CatalogueResponse } from "./catalogue";
 import { Id } from "./common";
 import { AppConfig, DemoJobActionBody, DemoSeedResponse } from "./demo";
 import { HealthResponse } from "./health";
+import { InvoiceDetail, ListInvoicesResponse, Receipt } from "./invoices";
 import {
   CancelJobBody,
   ConfirmJobBody,
@@ -26,7 +27,14 @@ import {
 } from "./jobs";
 import { Payment, SubmitPaymentOtpBody } from "./payments";
 import { QuoteRequest, QuoteResponse } from "./quotes";
+import {
+  CreateScheduleBody,
+  ListSchedulesResponse,
+  Schedule,
+  UpdateScheduleBody,
+} from "./schedules";
 import { CreateSiteBody, ListSitesResponse, Site, UpdateSiteBody } from "./sites";
+import { InviteMemberBody, ListMembersResponse, UpdateMemberBody } from "./team";
 
 export type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
 
@@ -51,6 +59,9 @@ const BusinessParams = z.object({ businessId: Id });
 const SiteParams = z.object({ siteId: Id });
 const JobParams = z.object({ jobId: Id });
 const PaymentParams = z.object({ paymentId: Id });
+const MemberParams = z.object({ businessId: Id, memberId: Id });
+const ScheduleParams = z.object({ scheduleId: Id });
+const InvoiceParams = z.object({ invoiceId: Id });
 
 /**
  * Every apps/api endpoint. This is the handshake between backend and frontend: the backend
@@ -292,6 +303,126 @@ export const routes = {
     response: JobDetail,
     status: 201,
     live: true,
+  },
+
+  // ---------- team ----------
+  listMembers: {
+    method: "GET",
+    path: "/businesses/:businessId/members",
+    auth: "user",
+    summary: "The business's team and pending invitations",
+    params: BusinessParams,
+    response: ListMembersResponse,
+    status: 200,
+    live: false,
+  },
+  inviteMember: {
+    method: "POST",
+    path: "/businesses/:businessId/members",
+    auth: "user",
+    summary: "Invite someone by phone (owners and admins)",
+    params: BusinessParams,
+    body: InviteMemberBody,
+    response: ListMembersResponse,
+    status: 201,
+    live: false,
+  },
+  updateMember: {
+    method: "PATCH",
+    path: "/businesses/:businessId/members/:memberId",
+    auth: "user",
+    summary: "Change a member's role",
+    params: MemberParams,
+    body: UpdateMemberBody,
+    response: ListMembersResponse,
+    status: 200,
+    live: false,
+  },
+  removeMember: {
+    method: "DELETE",
+    path: "/businesses/:businessId/members/:memberId",
+    auth: "user",
+    summary: "Remove a member or cancel an invitation; the last owner can't be removed",
+    params: MemberParams,
+    response: ListMembersResponse,
+    status: 200,
+    live: false,
+  },
+
+  // ---------- schedules (recurring visits) ----------
+  listSchedules: {
+    method: "GET",
+    path: "/businesses/:businessId/schedules",
+    auth: "user",
+    summary: "The business's recurring visit schedules",
+    params: BusinessParams,
+    response: ListSchedulesResponse,
+    status: 200,
+    live: false,
+  },
+  createSchedule: {
+    method: "POST",
+    path: "/businesses/:businessId/schedules",
+    auth: "user",
+    summary: "Set up recurring visits for a site",
+    params: BusinessParams,
+    body: CreateScheduleBody,
+    response: Schedule,
+    status: 201,
+    live: false,
+  },
+  updateSchedule: {
+    method: "PATCH",
+    path: "/schedules/:scheduleId",
+    auth: "user",
+    summary: "Change, pause or resume a schedule",
+    params: ScheduleParams,
+    body: UpdateScheduleBody,
+    response: Schedule,
+    status: 200,
+    live: false,
+  },
+  endSchedule: {
+    method: "DELETE",
+    path: "/schedules/:scheduleId",
+    auth: "user",
+    summary: "End a schedule; visits already booked stay booked",
+    params: ScheduleParams,
+    response: Schedule,
+    status: 200,
+    live: false,
+  },
+
+  // ---------- invoices and receipts ----------
+  listInvoices: {
+    method: "GET",
+    path: "/businesses/:businessId/invoices",
+    auth: "user",
+    summary: "Monthly statements, newest first",
+    params: BusinessParams,
+    response: ListInvoicesResponse,
+    status: 200,
+    live: false,
+  },
+  getInvoice: {
+    method: "GET",
+    path: "/invoices/:invoiceId",
+    auth: "user",
+    summary: "One statement with its jobs",
+    params: InvoiceParams,
+    response: InvoiceDetail,
+    status: 200,
+    live: false,
+  },
+  getReceipt: {
+    method: "GET",
+    path: "/jobs/:jobId/receipt",
+    auth: "user",
+    summary: "Receipt for a paid job",
+    params: JobParams,
+    response: Receipt,
+    status: 200,
+    live: false,
   },
 
   // ---------- demo mode only (404 otherwise) ----------
