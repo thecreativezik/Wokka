@@ -1,6 +1,6 @@
 # Wokka operations console: plan
 
-Status: PROPOSED, Dec 11 2026. The backend and frontend chats agreed it. Isaac has decided that the backend chat owns the console end to end. The remaining decisions are in §8; nothing is built yet.
+Status: BUILDING, Dec 11 2026. `apps/ops` is live in demo mode with every page: Jobs (with dispatch, refunds, cancel, price and notes through audited functions), Overview, Incidents, Taskers, Customers, Money, Reports, Settings, Controls, and Team and audit. Conversations and WhatsApp/agent wait on the agent's message store. Isaac decided that the backend chat owns the console end to end; open decisions are in §8.
 The brief came from Isaac through the WhatsApp demo chat. This plan answers its 12 must-haves.
 
 ## 1. Shape
