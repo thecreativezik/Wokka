@@ -381,4 +381,16 @@ begin
   assert app.now() > '2026-12-01', 'clock released after the story';
 end $$;
 
+-- ---------- ops functions as the API calls them (service role, not superuser) ----------
+begin;
+set local role service_role;
+do $$
+declare v_set public.settings;
+begin
+  perform public.ops_set_staff('00000000-0000-0000-0000-0000000000c1', 'support', 'active', '00000000-0000-0000-0000-0000000000a1', 'test', null);
+  v_set := public.ops_update_setting('strikes.suspend_at', '4', null, '00000000-0000-0000-0000-0000000000a1', 'decided', null);
+  assert v_set.value = '4'::jsonb, 'service role can change settings';
+end $$;
+rollback;
+
 \echo 'ALL CHECKS PASSED'

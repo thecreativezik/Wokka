@@ -20,7 +20,11 @@ function decodeCursor(cursor: string): { start: string; id: string } | null {
   return start && id ? { start, id } : null;
 }
 
-export function createSupabaseJobsStore(config: DbConfig): JobsStore {
+export function createSupabaseJobsStore(
+  config: DbConfig,
+  options: { autoConfirmHours?: () => Promise<number> } = {},
+): JobsStore {
+  const autoConfirmHours = options.autoConfirmHours ?? (async () => AUTO_CONFIRM_HOURS);
   const service = createServiceClient(config);
   const db = (user: AuthUser) => createUserClient(config, user.accessToken);
 
@@ -211,7 +215,9 @@ export function createSupabaseJobsStore(config: DbConfig): JobsStore {
           resolvedAt: i.resolved_at,
         })),
         autoConfirmAt: completedAt
-          ? new Date(new Date(completedAt).getTime() + AUTO_CONFIRM_HOURS * 3_600_000).toISOString()
+          ? new Date(
+              new Date(completedAt).getTime() + (await autoConfirmHours()) * 3_600_000,
+            ).toISOString()
           : null,
         businessId: row.business_id,
         customerNotes: row.customer_notes,

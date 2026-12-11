@@ -10,12 +10,19 @@ import {
   CatalogueResponse,
   DemoSeedResponse,
   JobDetail,
+  ListAuditResponse,
+  ListControlsResponse,
   ListJobsResponse,
+  ListSettingsResponse,
   ListSitesResponse,
   MeResponse,
+  OpsCounts,
+  OpsDemoSeedResponse,
+  OpsMe,
   Payment,
   QuoteResponse,
   Session,
+  SettingMutation,
   Site,
 } from "@wokka/contracts";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -464,5 +471,108 @@ describe.skipIf(!enabled)("API against local Supabase", () => {
       );
       expect(sites.items).toHaveLength(4);
     }, 60_000);
+  });
+
+  describe("operations console", () => {
+    const opsApp = enabled ? createApp(depsFromEnv()) : null;
+    const opsCall = (method: string, path: string, body?: unknown, token?: string) => {
+      if (!opsApp) throw new Error("integration tests need SUPABASE_URL");
+      return opsApp.request(path, {
+        method,
+        headers: {
+          ...(body === undefined ? {} : { "content-type": "application/json" }),
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+    };
+
+    it("runs a staff session: join, 2FA, settings with audit, controls, counts", async () => {
+      const phone = `+23324${String(Math.floor(Math.random() * 1e7)).padStart(7, "0")}`;
+      await opsCall("POST", "/auth/otp", { phone });
+      const token = Session.parse(
+        await (await opsCall("POST", "/auth/verify", { phone, code: "123456" })).json(),
+      ).accessToken;
+
+      expect((await opsCall("GET", "/ops/me", undefined, token)).status).toBe(403);
+      const joined = OpsMe.parse(
+        await (await opsCall("POST", "/ops/demo/join", { role: "finance" }, token)).json(),
+      );
+      expect(joined).toMatchObject({
+        role: "finance",
+        twoFactor: { verified: false, method: "demo" },
+      });
+      expect((await opsCall("GET", "/ops/settings", undefined, token)).status).toBe(401);
+      expect((await opsCall("POST", "/ops/auth/2fa", { code: "123456" }, token)).status).toBe(200);
+
+      const settings = ListSettingsResponse.parse(
+        await (await opsCall("GET", "/ops/settings", undefined, token)).json(),
+      );
+      const hold = settings.items.find((x) => x.key === "quote.hold_minutes");
+      expect(hold?.placeholder !== undefined).toBe(true);
+      if (!hold) throw new Error("quote.hold_minutes missing");
+      const saved = SettingMutation.parse(
+        await (
+          await opsCall(
+            "POST",
+            "/ops/settings/quote.hold_minutes",
+            { value: 50, expectedVersion: hold.version, reason: { code: "experiment" } },
+            token,
+          )
+        ).json(),
+      );
+      // Put it back: this local database is shared with the web app.
+      const restored = SettingMutation.parse(
+        await (
+          await opsCall(
+            "POST",
+            "/ops/settings/quote.hold_minutes",
+            {
+              value: hold.value,
+              expectedVersion: saved.item.version,
+              reason: { code: "correction", note: "integration test restore" },
+            },
+            token,
+          )
+        ).json(),
+      );
+      expect(restored.item.value).toBe(hold.value);
+
+      // Finance can't read the audit log; a super admin can.
+      expect((await opsCall("GET", "/ops/audit", undefined, token)).status).toBe(403);
+      await opsCall("POST", "/ops/demo/join", { role: "super_admin" }, token);
+      const audit = ListAuditResponse.parse(
+        await (
+          await opsCall(
+            "GET",
+            "/ops/audit?entityType=setting&entityId=quote.hold_minutes&limit=2",
+            undefined,
+            token,
+          )
+        ).json(),
+      );
+      expect(audit.items[0]).toMatchObject({
+        id: restored.auditId,
+        reason: { code: "correction" },
+      });
+      expect(audit.items[1]?.changes[0]).toMatchObject({ field: "quote.hold_minutes", after: 50 });
+      expect(audit.total).toBeGreaterThanOrEqual(2);
+
+      const controls = ListControlsResponse.parse(
+        await (await opsCall("GET", "/ops/controls", undefined, token)).json(),
+      );
+      expect(controls.demoMode).toBe(true);
+      expect(controls.items.find((c) => c.key === "switch.agent_off")?.enforced).toBe(false);
+
+      const counts = OpsCounts.parse(
+        await (await opsCall("GET", "/ops/counts", undefined, token)).json(),
+      );
+      expect(counts.handoversWaiting).toBeNull();
+
+      const seeded = OpsDemoSeedResponse.parse(
+        await (await opsCall("POST", "/ops/demo/seed", undefined, token)).json(),
+      );
+      expect(seeded.created.businesses).toBe(seeded.alreadySeeded ? 0 : 6);
+    }, 120_000);
   });
 });

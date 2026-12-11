@@ -1,6 +1,7 @@
 import type { QuoteItemInput, QuoteLine } from "@wokka/contracts";
-import { assertBookable, type PricedJob, priceJob, QUOTE_TTL_MINUTES } from "@wokka/core";
+import { assertBookable, type PricedJob, priceJob } from "@wokka/core";
 import { HttpError, notFound } from "../errors";
+import { liveSettings } from "../ops/live-settings";
 import type { AuthUser, Deps, SiteRef } from "../store/types";
 
 export const ghs = (amount: number) => ({ amount, currency: "GHS" as const });
@@ -24,7 +25,8 @@ export async function priceForSite(
     );
   }
   const now = deps.now();
-  assertBookable(new Date(input.scheduledStart), now);
+  const settings = await liveSettings(deps);
+  assertBookable(new Date(input.scheduledStart), now, settings.booking);
   const card = await deps.data.loadRateCard();
   const priced = priceJob(card, {
     categoryCode: input.categoryCode,
@@ -34,7 +36,7 @@ export async function priceForSite(
   return {
     site,
     priced,
-    expiresAt: new Date(now.getTime() + QUOTE_TTL_MINUTES * 60_000).toISOString(),
+    expiresAt: new Date(now.getTime() + settings.quoteHoldMinutes * 60_000).toISOString(),
   };
 }
 

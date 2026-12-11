@@ -4,6 +4,7 @@ import { demoPhoto } from "../demo/images";
 import { splitPriceForTasker } from "../demo/setup";
 import { HttpError, notFound } from "../errors";
 import { mount } from "../http";
+import { assertDispatchOpen } from "../ops/live-settings";
 import type { Actor, Deps } from "../store/types";
 import { bookerRole } from "./jobs";
 
@@ -36,6 +37,13 @@ export function registerDemoRoutes(app: Hono, deps: Deps) {
     if (!ref) throw notFound("Job");
     if (!(await bookerRole(deps, user, ref))) {
       throw new HttpError(403, "forbidden", "Demo controls work on jobs you booked.");
+    }
+    if (body.action === "assign" || body.action === "no_show") {
+      const site = await deps.data.getSite(
+        user,
+        (await deps.jobs.get(user, ref.id))?.site.id ?? "",
+      );
+      await assertDispatchOpen(deps, site?.zoneId ?? null);
     }
     const taskers = await demo.ensureTaskers();
     const now = deps.now();

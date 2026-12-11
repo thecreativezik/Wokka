@@ -7,6 +7,7 @@ import { registerAuthRoutes } from "./routes/auth";
 import { registerCatalogueRoutes } from "./routes/catalogue";
 import { registerConfigRoute, registerDemoRoutes } from "./routes/demo";
 import { registerAfterJobRoutes, registerJobRoutes } from "./routes/jobs";
+import { registerOpsRoutes } from "./routes/ops";
 import { registerPaymentRoutes } from "./routes/payments";
 import { registerSiteRoutes } from "./routes/sites";
 import type { Deps } from "./store/types";
@@ -36,6 +37,7 @@ export function createApp(deps: Deps) {
   registerAfterJobRoutes(app, deps);
   registerPaymentRoutes(app, deps);
   registerDemoRoutes(app, deps);
+  registerOpsRoutes(app, deps);
 
   app.notFound((c) => c.json({ error: { code: "not_found", message: "Route not found" } }, 404));
   app.onError(errorResponse);

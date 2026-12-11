@@ -1,6 +1,8 @@
 import { routes } from "@wokka/contracts";
 import type { Hono } from "hono";
+import { HttpError } from "../errors";
 import { mount } from "../http";
+import { liveSettings } from "../ops/live-settings";
 import type { Deps } from "../store/types";
 
 /** Matches the hosted project's minimum gap between codes. */
@@ -18,7 +20,16 @@ export function registerAuthRoutes(app: Hono, deps: Deps) {
 
   mount(app, deps, routes.me, ({ user }) => deps.data.getMe(user));
 
-  mount(app, deps, routes.createBusiness, ({ user, body }) => deps.data.createBusiness(user, body));
+  mount(app, deps, routes.createBusiness, async ({ user, body }) => {
+    if ((await liveSettings(deps)).signupsPaused) {
+      throw new HttpError(
+        503,
+        "signups_paused",
+        "New sign-ups are paused for now. Please try again later.",
+      );
+    }
+    return deps.data.createBusiness(user, body);
+  });
 
   mount(app, deps, routes.updateMe, async ({ user, body }) => {
     await deps.data.updateMe(user, body);

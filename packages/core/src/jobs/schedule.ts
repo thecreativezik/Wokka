@@ -12,30 +12,37 @@ export const BOOKING_RULES = {
   latestStartHour: 18,
 } as const;
 
-export function assertBookable(start: Date, now: Date): void {
+export type BookingRules = {
+  minLeadMinutes: number;
+  maxDaysAhead: number;
+  earliestStartHour: number;
+  latestStartHour: number;
+};
+
+export function assertBookable(start: Date, now: Date, rules: BookingRules = BOOKING_RULES): void {
   const leadMinutes = (start.getTime() - now.getTime()) / 60_000;
-  if (leadMinutes < BOOKING_RULES.minLeadMinutes) {
+  if (leadMinutes < rules.minLeadMinutes) {
     throw new DomainError(
       "too_soon",
-      `Bookings need at least ${BOOKING_RULES.minLeadMinutes / 60} hours' notice.`,
-      { minLeadMinutes: BOOKING_RULES.minLeadMinutes },
+      `Bookings need at least ${rules.minLeadMinutes / 60} hours' notice.`,
+      { minLeadMinutes: rules.minLeadMinutes },
     );
   }
-  if (leadMinutes > BOOKING_RULES.maxDaysAhead * 24 * 60) {
+  if (leadMinutes > rules.maxDaysAhead * 24 * 60) {
     throw new DomainError(
       "too_far_ahead",
-      `Bookings can be made up to ${BOOKING_RULES.maxDaysAhead} days ahead.`,
-      { maxDaysAhead: BOOKING_RULES.maxDaysAhead },
+      `Bookings can be made up to ${rules.maxDaysAhead} days ahead.`,
+      { maxDaysAhead: rules.maxDaysAhead },
     );
   }
   const hour = start.getUTCHours() + start.getUTCMinutes() / 60;
-  if (hour < BOOKING_RULES.earliestStartHour || hour > BOOKING_RULES.latestStartHour) {
+  if (hour < rules.earliestStartHour || hour > rules.latestStartHour) {
     throw new DomainError(
       "outside_hours",
-      `Jobs start between ${BOOKING_RULES.earliestStartHour}:00 and ${BOOKING_RULES.latestStartHour}:00.`,
+      `Jobs start between ${rules.earliestStartHour}:00 and ${rules.latestStartHour}:00.`,
       {
-        earliestStartHour: BOOKING_RULES.earliestStartHour,
-        latestStartHour: BOOKING_RULES.latestStartHour,
+        earliestStartHour: rules.earliestStartHour,
+        latestStartHour: rules.latestStartHour,
       },
     );
   }

@@ -1,5 +1,6 @@
 import type {
   ActorKind,
+  AuditEntry,
   BusinessSummary,
   CommissionKind,
   CreateBusinessBody,
@@ -7,14 +8,20 @@ import type {
   IncidentKind,
   JobDetail,
   JobStatus,
+  ListAuditQuery,
+  ListAuditResponse,
   ListJobsQuery,
   ListJobsResponse,
   MeResponse,
+  OpsCounts,
   Payment,
   PaymentNextAction,
   PaymentStatus,
   Session,
+  Setting,
   Site,
+  StaffRole,
+  StaffStatus,
   UpdateMeBody,
   UpdateSiteBody,
 } from "@wokka/contracts";
@@ -25,6 +32,22 @@ import type { PaymentGateway } from "../payments/gateway";
 export interface AuthUser {
   id: string;
   accessToken: string;
+  sessionId: string | null;
+  aal: string | null;
+}
+
+/** A staff member calling a console route, after the staff, 2FA and capability checks. */
+export interface StaffContext {
+  userId: string;
+  role: StaffRole;
+}
+
+export interface VerifiedToken {
+  userId: string;
+  /** Supabase session id (claim session_id). */
+  sessionId: string | null;
+  /** Authenticator assurance level: "aal2" once a second factor (TOTP) was passed. */
+  aal: string | null;
 }
 
 export interface AuthStore {
@@ -32,8 +55,8 @@ export interface AuthStore {
   requestOtp(phone: string): Promise<void>;
   verifyOtp(phone: string, code: string): Promise<Session>;
   refresh(refreshToken: string): Promise<Session>;
-  /** Returns the user id for a valid, unexpired access token, else null. */
-  verifyAccessToken(token: string): Promise<string | null>;
+  /** Checks an access token; null when it's invalid or expired. */
+  verifyAccessToken(token: string): Promise<VerifiedToken | null>;
 }
 
 export interface SiteRef {
@@ -200,7 +223,56 @@ export interface DemoSettings {
   ensureTaskers(): Promise<{ primary: string; standby: string }>;
   /** Seeds a demo business with sites and a week of jobs for this user. */
   seed(user: AuthUser): Promise<{ businessId: string; siteIds: string[]; jobIds: string[] }>;
+  /** Builds the whole demo marketplace for the ops console (once per database). */
+  seedMarketplace(): Promise<{
+    alreadySeeded: boolean;
+    created: { taskers: number; customers: number; businesses: number; jobs: number };
+  }>;
 }
+
+export interface StaffRecord {
+  userId: string;
+  role: StaffRole;
+  status: StaffStatus;
+  name: string | null;
+  phone: string | null;
+}
+
+/** The console's own data: staff, sessions, settings, audit. Service-role reads and writes. */
+export interface OpsStore {
+  getStaff(userId: string): Promise<StaffRecord | null>;
+  /** Adds or changes a staff member (audited). */
+  setStaff(
+    userId: string,
+    role: StaffRole,
+    status: StaffStatus,
+    by: string,
+    reason: string,
+  ): Promise<void>;
+  isSessionVerified(sessionId: string, userId: string, now: Date): Promise<boolean>;
+  recordVerifiedSession(
+    sessionId: string,
+    userId: string,
+    method: "demo" | "totp",
+    expiresAt: Date,
+  ): Promise<void>;
+  touch(userId: string, at: Date): Promise<void>;
+  listSettings(): Promise<Setting[]>;
+  /** Throws HttpError 409 version_conflict or 404 not_found. */
+  updateSetting(
+    key: string,
+    value: unknown,
+    expectedVersion: number,
+    staffUserId: string,
+    reason: { code: string; note?: string | undefined },
+  ): Promise<{ item: Setting; auditId: number }>;
+  listAudit(query: ListAuditQuery): Promise<ListAuditResponse>;
+  counts(now: Date): Promise<OpsCounts>;
+  /** Settings as plain values, cached briefly. */
+  settingValues(): Promise<Record<string, unknown>>;
+}
+
+export type { AuditEntry };
 
 export interface Deps {
   auth: AuthStore;
@@ -209,6 +281,7 @@ export interface Deps {
   jobs: JobsStore;
   payments: PaymentsStore;
   lifecycle: LifecycleStore;
+  ops: OpsStore;
   /** Non-null only in demo mode (never in production). */
   demo: DemoSettings | null;
   /** null when no payment provider is configured: pay endpoints answer 503. */

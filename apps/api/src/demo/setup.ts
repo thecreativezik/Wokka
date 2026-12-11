@@ -3,6 +3,7 @@ import { commissionKindFor, priceJob, splitPrice } from "@wokka/core";
 import { createServiceClient, type DbConfig } from "@wokka/db";
 import type { Actor, AuthUser, DemoSettings, Deps, Split } from "../store/types";
 import { demoAvatar, demoPhoto } from "./images";
+import { seedMarketplace } from "./marketplace";
 
 export const DEMO_OTP_CODE = "123456";
 export const DEMO_FAILING_PHONE = "+233200000000";
@@ -70,28 +71,32 @@ const WEEK: [number, number, number, "cleaning_regular" | "laundry", Stage][] = 
   [3, 14, 0, "laundry", "paid"],
 ];
 
+type Admin = ReturnType<typeof createServiceClient>;
+
+/** Find or create an auth user (and so a profile) for a phone, then set name and avatar. */
+export async function ensureDemoUser(admin: Admin, phone: string, name: string): Promise<string> {
+  const found = await admin.from("profiles").select("id").eq("phone", phone).maybeSingle();
+  if (found.error) throw new Error(found.error.message);
+  let id = found.data?.id;
+  if (!id) {
+    const created = await admin.auth.admin.createUser({ phone, phone_confirm: true });
+    if (created.error || !created.data.user)
+      throw new Error(`demo user ${phone}: ${created.error?.message}`);
+    id = created.data.user.id;
+  }
+  const upd = await admin
+    .from("profiles")
+    .update({ full_name: name, photo_url: demoAvatar(name) })
+    .eq("id", id);
+  if (upd.error) throw new Error(upd.error.message);
+  return id;
+}
+
 export function createDemoSettings(config: DbConfig, deps: Omit<Deps, "demo">): DemoSettings {
   const admin = createServiceClient(config);
   const ops: Actor = { kind: "ops", userId: null };
 
-  /** Find or create an auth user (and so a profile) for a phone, then set name and avatar. */
-  async function ensureUser(phone: string, name: string): Promise<string> {
-    const found = await admin.from("profiles").select("id").eq("phone", phone).maybeSingle();
-    if (found.error) throw new Error(found.error.message);
-    let id = found.data?.id;
-    if (!id) {
-      const created = await admin.auth.admin.createUser({ phone, phone_confirm: true });
-      if (created.error || !created.data.user)
-        throw new Error(`demo user ${phone}: ${created.error?.message}`);
-      id = created.data.user.id;
-    }
-    const upd = await admin
-      .from("profiles")
-      .update({ full_name: name, photo_url: demoAvatar(name) })
-      .eq("id", id);
-    if (upd.error) throw new Error(upd.error.message);
-    return id;
-  }
+  const ensureUser = (phone: string, name: string) => ensureDemoUser(admin, phone, name);
 
   async function ensureTaskers() {
     const [zones, cats] = await Promise.all([
@@ -294,6 +299,7 @@ export function createDemoSettings(config: DbConfig, deps: Omit<Deps, "demo">): 
     paymentOtpCode: DEMO_OTP_CODE,
     ensureTaskers,
     seed,
+    seedMarketplace: () => seedMarketplace(admin, deps, ensureTaskers),
   };
 }
 

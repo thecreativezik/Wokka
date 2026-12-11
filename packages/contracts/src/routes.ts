@@ -25,6 +25,22 @@ import {
   PayJobResponse,
   ReportIssueBody,
 } from "./jobs";
+import {
+  type Capability,
+  ControlMutation,
+  ListAuditQuery,
+  ListAuditResponse,
+  ListControlsResponse,
+  ListSettingsResponse,
+  OpsCounts,
+  OpsDemoJoinBody,
+  OpsDemoSeedResponse,
+  OpsMe,
+  OpsTwoFactorBody,
+  SettingMutation,
+  UpdateControlBody,
+  UpdateSettingBody,
+} from "./ops";
 import { Payment, SubmitPaymentOtpBody } from "./payments";
 import { QuoteRequest, QuoteResponse } from "./quotes";
 import {
@@ -42,8 +58,15 @@ export interface RouteDef {
   method: HttpMethod;
   /** Express-style path; `:name` segments are described by `params`. */
   path: string;
-  /** "user" routes need `Authorization: Bearer <accessToken>`. */
-  auth: "public" | "user";
+  /**
+   * "user" routes need `Authorization: Bearer <accessToken>`. "staff" routes (the console) also
+   * need an active staff member, a passed second factor (unless twoFactor is false) and the
+   * route's capability.
+   */
+  auth: "public" | "user" | "staff";
+  capability?: Capability;
+  /** Staff routes only: false lets the route run before the second factor (e.g. /ops/me). */
+  twoFactor?: boolean;
   summary: string;
   params?: z.ZodObject;
   query?: z.ZodType;
@@ -62,6 +85,7 @@ const PaymentParams = z.object({ paymentId: Id });
 const MemberParams = z.object({ businessId: Id, memberId: Id });
 const ScheduleParams = z.object({ scheduleId: Id });
 const InvoiceParams = z.object({ invoiceId: Id });
+const KeyParams = z.object({ key: z.string().regex(/^[a-z0-9_.]+$/) });
 
 /**
  * Every apps/api endpoint. This is the handshake between backend and frontend: the backend
@@ -443,6 +467,113 @@ export const routes = {
     auth: "user",
     summary: "Demo: create a business with sites and a week of jobs for the caller",
     response: DemoSeedResponse,
+    status: 201,
+    live: true,
+  },
+
+  // ---------- operations console (staff only) ----------
+  opsMe: {
+    method: "GET",
+    path: "/ops/me",
+    auth: "staff",
+    twoFactor: false,
+    summary: "The signed-in staff member, role, capabilities and 2FA state",
+    response: OpsMe,
+    status: 200,
+    live: true,
+  },
+  opsTwoFactor: {
+    method: "POST",
+    path: "/ops/auth/2fa",
+    auth: "staff",
+    twoFactor: false,
+    summary: "Pass the second factor for this session (demo code in demo mode)",
+    body: OpsTwoFactorBody,
+    response: OpsMe,
+    status: 200,
+    live: true,
+  },
+  opsCounts: {
+    method: "GET",
+    path: "/ops/counts",
+    auth: "staff",
+    capability: "view",
+    summary: "Navigation badge counts",
+    response: OpsCounts,
+    status: 200,
+    live: true,
+  },
+  opsSettings: {
+    method: "GET",
+    path: "/ops/settings",
+    auth: "staff",
+    capability: "view",
+    summary: "Every setting with its current version",
+    response: ListSettingsResponse,
+    status: 200,
+    live: true,
+  },
+  opsUpdateSetting: {
+    method: "POST",
+    path: "/ops/settings/:key",
+    auth: "staff",
+    capability: "settings.edit",
+    summary: "Save a new version of a setting",
+    params: KeyParams,
+    body: UpdateSettingBody,
+    response: SettingMutation,
+    status: 200,
+    live: true,
+  },
+  opsControls: {
+    method: "GET",
+    path: "/ops/controls",
+    auth: "staff",
+    capability: "view",
+    summary: "Kill switches, what each one does today, and demo mode status",
+    response: ListControlsResponse,
+    status: 200,
+    live: true,
+  },
+  opsUpdateControl: {
+    method: "POST",
+    path: "/ops/controls/:key",
+    auth: "staff",
+    summary: "Flip a kill switch (capability depends on the switch)",
+    params: KeyParams,
+    body: UpdateControlBody,
+    response: ControlMutation,
+    status: 200,
+    live: true,
+  },
+  opsAudit: {
+    method: "GET",
+    path: "/ops/audit",
+    auth: "staff",
+    capability: "audit.view",
+    summary: "The audit log, newest first",
+    query: ListAuditQuery,
+    response: ListAuditResponse,
+    status: 200,
+    live: true,
+  },
+  opsDemoJoin: {
+    method: "POST",
+    path: "/ops/demo/join",
+    auth: "user",
+    summary: "Demo: become a staff member with this role, or switch role",
+    body: OpsDemoJoinBody,
+    response: OpsMe,
+    status: 200,
+    live: true,
+  },
+  opsDemoSeed: {
+    method: "POST",
+    path: "/ops/demo/seed",
+    auth: "staff",
+    capability: "staff.manage",
+    summary: "Demo: build the demo marketplace (once per database)",
+    response: OpsDemoSeedResponse,
     status: 201,
     live: true,
   },

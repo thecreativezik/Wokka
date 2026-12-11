@@ -64,4 +64,5 @@ export const ROLE_CAPABILITIES: Record<StaffRole, readonly Capability[]> = {
   read_only: ["view"],
 };
 
-export const can = (role: StaffRole, capability: Capability) => ROLE_CAPABILITIES[role].includes(capability);
+export const can = (role: StaffRole, capability: Capability) =>
+  ROLE_CAPABILITIES[role].includes(capability);

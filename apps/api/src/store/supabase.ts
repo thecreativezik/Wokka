@@ -62,8 +62,13 @@ export function createSupabaseAuthStore(config: DbConfig): AuthStore {
 
     async verifyAccessToken(token) {
       const { data, error } = await verifier.auth.getClaims(token);
-      if (error || !data) return null;
-      return typeof data.claims.sub === "string" ? data.claims.sub : null;
+      if (error || !data || typeof data.claims.sub !== "string") return null;
+      const claims = data.claims as { sub: string; session_id?: unknown; aal?: unknown };
+      return {
+        userId: claims.sub,
+        sessionId: typeof claims.session_id === "string" ? claims.session_id : null,
+        aal: typeof claims.aal === "string" ? claims.aal : null,
+      };
     },
   };
 }

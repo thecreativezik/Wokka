@@ -1,8 +1,10 @@
 import {
   ApiError,
+  type AuditEntry,
   type JobDetail,
   type MeResponse,
   type Session,
+  type Setting,
   type Site,
 } from "@wokka/contracts";
 import type { RateCardSnapshot } from "@wokka/core";
@@ -16,10 +18,12 @@ import type {
   JobRef,
   JobsStore,
   LifecycleStore,
+  OpsStore,
   PaymentRecord,
   PaymentsStore,
   SiteRef,
   SitesStore,
+  StaffRecord,
 } from "./store/types";
 
 export const NOW = new Date("2026-12-07T08:00:00Z");
@@ -135,7 +139,9 @@ export function fakeDeps(overrides: Partial<Deps> = {}) {
       return session;
     },
     async verifyAccessToken(token) {
-      return token === "good-token" ? ids.user : null;
+      return token === "good-token"
+        ? { userId: ids.user, sessionId: "session-1", aal: "aal1" }
+        : null;
     },
   };
   const data: DataStore = {
@@ -350,6 +356,7 @@ export function fakeDeps(overrides: Partial<Deps> = {}) {
     jobs: jobsStore,
     payments: paymentsStore,
     lifecycle: fakeLifecycle(),
+    ops: fakeOps(),
     demo: null,
     gateway: null,
     paymentEmailDomain: "customers.wokka.invalid",
@@ -450,5 +457,107 @@ function fakeLifecycle(): LifecycleStore {
     complete: no,
     confirm: no,
     reportIssue: no,
+  };
+}
+
+/** In-memory console store: staff, verified sessions, versioned settings with an audit trail. */
+export function fakeOps(): OpsStore & { staff: Map<string, StaffRecord>; audit: AuditEntry[] } {
+  const staff = new Map<string, StaffRecord>();
+  const sessions = new Set<string>();
+  const audit: AuditEntry[] = [];
+  const setting = (
+    key: string,
+    kind: "setting" | "switch",
+    value: unknown,
+    label: string,
+  ): Setting => ({
+    key,
+    kind,
+    label,
+    description: null,
+    unit: null,
+    value,
+    version: 1,
+    placeholder: kind === "setting",
+    updatedAt: NOW.toISOString(),
+    updatedBy: null,
+  });
+  const settings = new Map<string, Setting>(
+    [
+      setting("quote.hold_minutes", "setting", 60, "Quote hold"),
+      setting("jobs.auto_confirm_hours", "setting", 24, "Auto-confirm after"),
+      setting("fund.share_of_commission_bps", "setting", 1000, "Protection fund share"),
+      setting("switch.dispatch_paused", "switch", false, "Pause dispatch"),
+      setting("switch.payouts_paused", "switch", false, "Pause payouts"),
+      setting("switch.signups_paused", "switch", false, "Pause new sign-ups"),
+    ].map((x) => [x.key, x]),
+  );
+  return {
+    staff,
+    audit,
+    async getStaff(userId) {
+      return staff.get(userId) ?? null;
+    },
+    async setStaff(userId, role, status) {
+      staff.set(userId, { userId, role, status, name: "Test Staff", phone: "+233200000002" });
+    },
+    async isSessionVerified(sessionId) {
+      return sessions.has(sessionId);
+    },
+    async recordVerifiedSession(sessionId) {
+      sessions.add(sessionId);
+    },
+    async touch() {},
+    async listSettings() {
+      return [...settings.values()];
+    },
+    async updateSetting(key, value, expectedVersion, staffUserId, reason) {
+      const current = settings.get(key);
+      if (!current) throw new HttpError(404, "not_found", "unknown setting");
+      if (current.version !== expectedVersion)
+        throw new HttpError(409, "version_conflict", "changed");
+      const next: Setting = {
+        ...current,
+        value,
+        version: current.version + 1,
+        placeholder: false,
+        updatedBy: {
+          id: staffUserId,
+          name: "Test Staff",
+          role: staff.get(staffUserId)?.role ?? null,
+        },
+      };
+      settings.set(key, next);
+      const entry: AuditEntry = {
+        id: audit.length + 1,
+        at: NOW.toISOString(),
+        actor: next.updatedBy,
+        action: "setting.update",
+        entityType: "setting",
+        entityId: key,
+        changes: [{ field: key, label: current.label, before: current.value, after: value }],
+        reason: { code: reason.code, note: reason.note ?? null },
+        simulated: false,
+      };
+      audit.unshift(entry);
+      return { item: next, auditId: entry.id };
+    },
+    async listAudit(query) {
+      return { items: audit.slice(0, query.limit), total: audit.length, nextCursor: null };
+    },
+    async counts() {
+      return {
+        handoversWaiting: null,
+        openIncidents: 0,
+        damageNearDeadline: 0,
+        failedPayouts: 0,
+        pendingApplicants: 0,
+        transcriptsToReview: null,
+        noShowRisk: 0,
+      };
+    },
+    async settingValues() {
+      return Object.fromEntries([...settings.values()].map((x) => [x.key, x.value]));
+    },
   };
 }

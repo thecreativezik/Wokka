@@ -7,10 +7,12 @@ import {
   DEMO_FAILING_PHONE,
   DEMO_OTP_CODE,
 } from "./demo/setup";
+import { liveSettings } from "./ops/live-settings";
 import type { PaymentGateway } from "./payments/gateway";
 import { createPaystackGateway } from "./payments/paystack";
 import { createSupabaseJobsStore } from "./store/jobs";
 import { createSupabaseLifecycleStore } from "./store/lifecycle";
+import { createSupabaseOpsStore } from "./store/ops";
 import { createSupabasePaymentsStore } from "./store/payments";
 import { createSupabaseSitesStore } from "./store/sites";
 import { createSupabaseAuthStore, createSupabaseDataStore } from "./store/supabase";
@@ -27,6 +29,7 @@ export function depsFromEnv(): Deps {
   };
   const now = () => new Date();
   const payments = createSupabasePaymentsStore(db);
+  const ops = createSupabaseOpsStore(db);
   const realAuth = createSupabaseAuthStore(db);
 
   let gateway: PaymentGateway | null = null;
@@ -50,9 +53,12 @@ export function depsFromEnv(): Deps {
     auth: demoMode ? createDemoAuthStore(db, realAuth, DEMO_OTP_CODE) : realAuth,
     data: createSupabaseDataStore(db),
     sites: createSupabaseSitesStore(db),
-    jobs: createSupabaseJobsStore(db),
+    jobs: createSupabaseJobsStore(db, {
+      autoConfirmHours: async () => (await liveSettings({ ops })).autoConfirmHours,
+    }),
     payments,
     lifecycle: createSupabaseLifecycleStore(db),
+    ops,
     gateway,
     paymentEmailDomain: config.PAYMENT_EMAIL_DOMAIN,
     now,
