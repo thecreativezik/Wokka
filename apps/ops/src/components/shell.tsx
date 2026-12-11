@@ -24,6 +24,8 @@ export const useShell = () => {
 export const NAV: {
   href: string;
   label: string;
+  /** Folds into More on tablets. */
+  secondary?: boolean;
   badge?: (c: OpsCounts) => [number | null, "red" | ""];
 }[] = [
   { href: "/overview", label: "Overview" },
@@ -31,9 +33,14 @@ export const NAV: {
   { href: "/conversations", label: "Conversations", badge: (c) => [c.handoversWaiting, ""] },
   { href: "/incidents", label: "Incidents", badge: (c) => [c.openIncidents || null, "red"] },
   { href: "/taskers", label: "Taskers", badge: (c) => [c.pendingApplicants || null, ""] },
-  { href: "/customers", label: "Customers" },
-  { href: "/money", label: "Money", badge: (c) => [c.failedPayouts || null, "red"] },
-  { href: "/reports", label: "Reports" },
+  { href: "/customers", label: "Customers", secondary: true },
+  {
+    href: "/money",
+    label: "Money",
+    secondary: true,
+    badge: (c) => [c.failedPayouts || null, "red"],
+  },
+  { href: "/reports", label: "Reports", secondary: true },
 ];
 export const MORE = [
   { href: "/agent", label: "WhatsApp and agent" },
@@ -91,6 +98,7 @@ export function Shell(props: {
 
   const active = (href: string) => path === href || path.startsWith(`${href}/`);
   const moreActive = MORE.some((m) => active(m.href));
+  const secActive = NAV.some((n) => n.secondary && active(n.href));
 
   return (
     <Ctx.Provider
@@ -120,7 +128,7 @@ export function Shell(props: {
                 <Link
                   key={n.href}
                   href={n.href}
-                  className="tab"
+                  className={`tab ${n.secondary ? "sec" : ""}`}
                   aria-current={active(n.href) ? "page" : undefined}
                 >
                   {n.label}
@@ -135,6 +143,7 @@ export function Shell(props: {
                 aria-haspopup="menu"
                 aria-expanded={more}
                 aria-current={moreActive ? "page" : undefined}
+                data-sec-active={secActive || undefined}
                 onClick={() => setMore((m) => !m)}
               >
                 More
@@ -172,6 +181,17 @@ export function Shell(props: {
               onClick={() => setMore(false)}
             />
             <div className="menu nav-menu" role="menu">
+              {NAV.filter((n) => n.secondary).map((m) => (
+                <Link
+                  key={m.href}
+                  href={m.href}
+                  role="menuitem"
+                  className="menu-sec"
+                  aria-current={active(m.href) ? "page" : undefined}
+                >
+                  {m.label}
+                </Link>
+              ))}
               {MORE.map((m) => (
                 <Link
                   key={m.href}

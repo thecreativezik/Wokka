@@ -2544,3 +2544,347 @@ fieldset.tlf {
 .dt.staff td {
   vertical-align: middle;
 }
+
+/* Overview */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: #fff;
+  border-radius: var(--r);
+  box-shadow: 0 0 0 1px var(--line-2);
+}
+.kpi {
+  display: grid;
+  gap: 4px;
+  padding: 16px 20px;
+  min-width: 0;
+}
+.kpi + .kpi {
+  box-shadow: inset 1px 0 0 var(--line);
+}
+.kpi-label {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.kpi-value {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kpi-delta {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.kpi-delta.up {
+  color: var(--ok);
+}
+.kpi-delta.down {
+  color: var(--bad);
+}
+.ov-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.att-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.att {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  transition: background-color 120ms ease-out;
+}
+.att-list li:first-child .att {
+  border-top: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .att:hover {
+    background: #f8fafc;
+  }
+}
+.att-why {
+  font-size: 12px;
+  font-weight: 600;
+}
+.att-why.red {
+  color: var(--bad);
+}
+.att-why.amber {
+  color: var(--warn);
+}
+.att-main {
+  display: grid;
+  min-width: 0;
+  font-size: 13px;
+}
+.att-main b {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.att-main .muted {
+  font-size: 12px;
+}
+td.warn-text {
+  color: var(--warn);
+  font-weight: 600;
+}
+.status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 6px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  font-size: 13px;
+}
+.status-pill b {
+  font-weight: 600;
+}
+/* Bars: one series, thin marks, recessive grid */
+.bars {
+  margin: 0;
+}
+.bars-plot {
+  position: relative;
+  height: 180px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding-left: 28px;
+  border-bottom: 1px solid var(--line-2);
+}
+.bars-grid {
+  position: absolute;
+  left: 28px;
+  right: 0;
+  border-top: 1px dashed var(--line);
+  pointer-events: none;
+}
+.bars-grid span {
+  position: absolute;
+  left: -28px;
+  top: -8px;
+  width: 22px;
+  text-align: right;
+  font-size: 11px;
+  color: var(--ink-4);
+}
+.bar-hit {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: default;
+}
+.bar {
+  display: block;
+  width: min(70%, 28px);
+  min-height: 1px;
+  border-radius: 4px 4px 0 0;
+  background: var(--brand-500);
+  transition: background-color 120ms ease-out;
+}
+.bar.hot {
+  background: var(--brand-700);
+}
+.bars-tip {
+  position: absolute;
+  top: -6px;
+  transform: translate(-50%, -100%);
+  display: grid;
+  gap: 2px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.bars-axis {
+  display: flex;
+  gap: 2px;
+  padding-left: 28px;
+  margin-top: 6px;
+}
+.bars-axis span {
+  flex: 1;
+  text-align: center;
+  font-size: 11px;
+  color: var(--ink-4);
+  white-space: nowrap;
+  overflow: visible;
+}
+@media (max-width: 1179px) {
+  .kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .kpi:nth-child(4) {
+    box-shadow: inset 0 1px 0 var(--line);
+  }
+  .kpi:nth-child(5) {
+    box-shadow:
+      inset 1px 0 0 var(--line),
+      inset 0 1px 0 var(--line);
+  }
+  .ov-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Lists */
+.list-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.list-bar .search {
+  width: 260px;
+  margin-left: auto;
+}
+.list-note-inline {
+  margin-left: auto;
+}
+.dt.clickable tbody tr {
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dt.clickable tbody tr:hover {
+    background: #f8fafc;
+  }
+}
+.dt td b {
+  font-weight: 600;
+}
+.case {
+  max-width: 420px;
+}
+.case .case-text {
+  display: block;
+  margin-top: 4px;
+}
+.case .case-out {
+  display: block;
+  font-size: 12px;
+}
+.clock {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.clock.warn {
+  color: var(--warn);
+}
+.clock.bad {
+  color: var(--bad);
+}
+.dt td.tags {
+  max-width: 260px;
+}
+.job-link b {
+  font-weight: 600;
+}
+@media (hover: hover) and (pointer: fine) {
+  .job-link:hover b {
+    color: var(--brand);
+  }
+}
+.bad-text {
+  font-size: 12px;
+  color: var(--bad);
+  margin-top: 2px;
+}
+.notyet .card-body {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.notyet p {
+  font-size: 13px;
+  color: var(--ink-2);
+  max-width: 72ch;
+}
+.notyet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.notyet-grid .empty {
+  text-align: left;
+  padding: 16px 20px 20px;
+}
+
+/* Finish pass */
+.att-when {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.att {
+  grid-template-columns: 150px minmax(0, 1fr) auto;
+}
+.att-more {
+  display: block;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--brand);
+}
+.bars-grid {
+  z-index: 0;
+}
+.bar-hit {
+  position: relative;
+  z-index: 1;
+}
+.dt td:nth-child(4) .stars,
+.dt td .stars {
+  white-space: nowrap;
+}
+.dt td {
+  overflow-wrap: anywhere;
+}
+.nav-menu .menu-sec {
+  display: none;
+}
+@media (max-width: 1179px) {
+  .lg-top .tab.sec {
+    display: none;
+  }
+  .nav-menu .menu-sec {
+    display: block;
+  }
+  .lg-top .tab[data-sec-active] {
+    color: #fff;
+    background: rgb(255 255 255 / 0.1);
+  }
+}
+.dt td.nowrap {
+  white-space: nowrap;
+}

@@ -42,6 +42,7 @@ export function JobsWorkspace(props: {
   initial: OpsJobListItem[];
   total: number;
   initialJob: string | null;
+  initialQ?: string;
 }) {
   const { me, controls } = useShell();
   const toast = useToast();
@@ -50,7 +51,7 @@ export function JobsWorkspace(props: {
 
   const [jobs, setJobs] = useState(props.initial);
   const [filter, setFilter] = useState<FilterKey>("all");
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(props.initialQ ?? "");
   const [pinned, setPinned] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(
     props.initialJob ??
