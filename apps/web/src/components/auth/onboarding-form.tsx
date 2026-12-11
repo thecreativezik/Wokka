@@ -80,7 +80,12 @@ export function OnboardingForm({
     });
     if (!res.ok) {
       setPending(null);
-      setError(res.message);
+      // Ops can pause new sign-ups from the console's kill switches.
+      setError(
+        res.code === "signups_paused"
+          ? "New sign-ups are paused for now. Please try again later."
+          : res.message,
+      );
       return;
     }
     router.replace(`/b/${res.data.businessId}`);

@@ -1,5 +1,6 @@
 "use client";
 
+import { createDialogController, DialogTrigger } from "@ui-sdk/react/dialog";
 import {
   createPopoverController,
   Popover,
@@ -12,12 +13,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useState } from "react";
 import { loadSampleBusiness, logOut } from "@/lib/actions";
 import { formatPhone } from "@/lib/format";
-import { BookingPanel, type BookingPayload } from "../board/booking-panel";
 import { JobPanel } from "../board/job-panel";
+import { type BookController, BookingDialog } from "../booking/booking-dialog";
+import type { BookingPayload } from "../booking/flow";
 import { Avatar, CheckIcon, ChevronDown, PlusIcon, Spinner } from "../ui";
 
 type JobController = ReturnType<typeof createPopoverController<string>>;
-type BookController = ReturnType<typeof createPopoverController<BookingPayload>>;
 
 export type ShellUser = { fullName: string | null; phone: string | null; photoUrl: string | null };
 
@@ -62,7 +63,7 @@ export function Shell({
   children: React.ReactNode;
 }) {
   const [jobPop] = useState(() => createPopoverController<string>());
-  const [bookPop] = useState(() => createPopoverController<BookingPayload>());
+  const [bookPop] = useState(() => createDialogController<BookingPayload>());
   const pathname = usePathname();
   const base = `/b/${business.id}`;
   const active =
@@ -89,7 +90,7 @@ export function Shell({
           ))}
         </nav>
         <div className="shell-right">
-          <PopoverTrigger
+          <DialogTrigger
             controller={bookPop}
             payload={{}}
             className="btn btn-primary"
@@ -97,7 +98,7 @@ export function Shell({
           >
             <PlusIcon />
             <span className="book-label">Book a visit</span>
-          </PopoverTrigger>
+          </DialogTrigger>
           <Popover presentation="auto">
             <PopoverTrigger className="me-trigger" aria-label="Your account">
               <Avatar name={user.fullName} photoUrl={user.photoUrl} />
@@ -153,30 +154,14 @@ export function Shell({
           }
         </PopoverContent>
       </Popover>
-      <Popover controller={bookPop} presentation="auto">
-        <PopoverContent<BookingPayload>
-          className="pop"
-          side="right"
-          align="start"
-          sideOffset={8}
-          collisionPadding={16}
-        >
-          {(state) =>
-            state.payload ? (
-              <BookingPanel
-                key={`${state.payload.siteId ?? ""}|${state.payload.date ?? ""}`}
-                payload={state.payload}
-                sites={sites}
-                businessId={business.id}
-                today={today}
-                userPhone={user.phone}
-                demo={demo}
-                close={() => bookPop.close()}
-              />
-            ) : null
-          }
-        </PopoverContent>
-      </Popover>
+      <BookingDialog
+        controller={bookPop}
+        sites={sites}
+        businessId={business.id}
+        today={today}
+        userPhone={user.phone}
+        demo={demo}
+      />
     </ShellContext.Provider>
   );
 }

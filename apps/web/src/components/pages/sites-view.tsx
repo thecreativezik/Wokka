@@ -1,5 +1,7 @@
 "use client";
 
+import { DialogTrigger } from "@ui-sdk/react/dialog";
+
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import {
   Select,
@@ -73,13 +75,13 @@ export function SitesView({
                   : "No upcoming visits"}
               </span>
               {s.zone ? (
-                <PopoverTrigger
+                <DialogTrigger
                   controller={bookPop}
                   payload={{ siteId: s.id }}
                   className="btn btn-ghost btn-sm"
                 >
                   Book this site
-                </PopoverTrigger>
+                </DialogTrigger>
               ) : null}
             </div>
           </article>

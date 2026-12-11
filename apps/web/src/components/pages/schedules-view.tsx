@@ -12,8 +12,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { changeSchedule, createSchedule, loadCatalogue } from "@/lib/actions";
 import { addDays, dayShort, ghs, localDate, localTime } from "@/lib/format";
-import { Choice, catalogueCache, DEFAULTS, HOURS, Stepper } from "../board/booking-panel";
+import { Choice, Stepper } from "../board/controls";
 import { Head } from "../board/job-panel";
+import { catalogueCache, DEFAULTS, HOURS } from "../booking/flow";
 import { useShell } from "../shell/shell";
 import { PlusIcon, Spinner } from "../ui";
 

@@ -1,6 +1,7 @@
 @import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
 @import "./board.css";
+@import "./booking.css";
 
 /* ───────────── Tokens (light only) ───────────── */
 @theme {

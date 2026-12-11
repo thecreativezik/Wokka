@@ -1,5 +1,7 @@
 "use client";
 
+import { DialogTrigger } from "@ui-sdk/react/dialog";
+
 import { PopoverTrigger } from "@ui-sdk/react/popover";
 import type { JobSummary, Site } from "@wokka/contracts";
 import Link from "next/link";
@@ -251,7 +253,7 @@ export function Board(d: BoardData) {
                     {Math.abs(daysBetween(today, day)) <= 1 ? ` · ${dayShort(day)}` : ""}
                   </p>
                   {day >= today ? (
-                    <PopoverTrigger
+                    <DialogTrigger
                       controller={bookPop}
                       payload={{ date: day }}
                       className="btn btn-ghost btn-sm"
@@ -259,7 +261,7 @@ export function Board(d: BoardData) {
                     >
                       <PlusIcon size={14} />
                       Book
-                    </PopoverTrigger>
+                    </DialogTrigger>
                   ) : null}
                 </div>
                 <div className="ag-list">
@@ -312,7 +314,7 @@ function SiteRow({
           >
             {jobs.map((j) => jobTrigger(j))}
             {canBook ? (
-              <PopoverTrigger
+              <DialogTrigger
                 controller={bookPop}
                 payload={{ siteId: site.id, date: day }}
                 className="add"
@@ -321,7 +323,7 @@ function SiteRow({
               >
                 <PlusIcon size={14} />
                 Book
-              </PopoverTrigger>
+              </DialogTrigger>
             ) : null}
           </div>
         );
