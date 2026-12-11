@@ -461,4 +461,10 @@ begin
 end $$;
 rollback;
 
+-- ---------- console reads ----------
+do $$ begin
+  assert (select sum(balance_pesewas) from public.ops_ledger_balances()) = 0, 'ledger balances sum to zero';
+  assert (select count(*) from public.ops_ledger_balances()) = (select count(*) from public.ledger_accounts), 'every account listed';
+end $$;
+
 \echo 'ALL CHECKS PASSED'

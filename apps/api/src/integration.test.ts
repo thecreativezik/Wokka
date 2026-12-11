@@ -13,7 +13,10 @@ import {
   ListAuditResponse,
   ListControlsResponse,
   ListJobsResponse,
+  ListOpsCustomersResponse,
+  ListOpsIncidentsResponse,
   ListOpsJobsResponse,
+  ListOpsTaskersResponse,
   ListSettingsResponse,
   ListSitesResponse,
   MeResponse,
@@ -23,6 +26,8 @@ import {
   OpsJobDetail,
   OpsJobMutation,
   OpsMe,
+  OpsMoney,
+  OpsOverview,
   OpsRefundResponse,
   OpsSearchResponse,
   Payment,
@@ -842,6 +847,43 @@ describe.skipIf(!enabled)("API against local Supabase", () => {
         ).json(),
       );
       expect(repriced.item.header.money.price?.amount).toBe(50000);
+    }, 120_000);
+
+    it("reads the overview, incidents, taskers, customers and money", async () => {
+      const ops = await staffSession("ops");
+      const get = async (path: string) => {
+        const res = await req("GET", path, undefined, ops);
+        expect(res.status, path).toBe(200);
+        return res.json();
+      };
+      const today = OpsOverview.parse(await get("/ops/overview?range=today"));
+      expect(today.series).toHaveLength(24);
+      expect(today.zones.length).toBeGreaterThan(0);
+      const week = OpsOverview.parse(await get("/ops/overview?range=week"));
+      expect(week.series).toHaveLength(7);
+      expect(week.jobs.value).toBeGreaterThanOrEqual(today.jobs.value);
+
+      const open = ListOpsIncidentsResponse.parse(await get("/ops/incidents"));
+      expect(open.items.every((i) => i.status !== "resolved")).toBe(true);
+      expect(open.counts.open).toBe(open.total);
+      const damage = ListOpsIncidentsResponse.parse(
+        await get("/ops/incidents?status=all&kind=damage"),
+      );
+      expect(damage.items.every((i) => i.kind === "damage" && i.decisionDueAt)).toBe(true);
+
+      const taskers = ListOpsTaskersResponse.parse(await get("/ops/taskers?limit=100"));
+      expect(taskers.items.find((t) => t.name === "Ama Mensah")?.status).toBe("active");
+      const pipeline = ListOpsTaskersResponse.parse(await get("/ops/taskers?status=pipeline"));
+      expect(pipeline.items.every((t) => ["applicant", "vetting"].includes(t.status))).toBe(true);
+
+      const customers = ListOpsCustomersResponse.parse(
+        await get("/ops/customers?kind=business&q=Osu"),
+      );
+      expect(customers.items.some((c) => c.name === "Osu Short Lets")).toBe(true);
+
+      const money = OpsMoney.parse(await get("/ops/money"));
+      expect(money.ledger.reduce((s, a) => s + a.balancePesewas, 0)).toBe(0);
+      expect(money.collected.amount).toBeGreaterThan(0);
     }, 120_000);
 
     it("ranks candidates for a paid job and searches across jobs and people", async () => {

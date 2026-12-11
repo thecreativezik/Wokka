@@ -1905,6 +1905,15 @@ export type Database = {
         };
         Returns: number;
       };
+      ops_ledger_balances: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          balance_pesewas: number;
+          code: string;
+          kind: Database["public"]["Enums"]["ledger_account_kind"];
+          name: string;
+        }[];
+      };
       ops_refund_job: {
         Args: {
           p_amount_pesewas: number;

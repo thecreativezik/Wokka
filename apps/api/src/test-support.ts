@@ -363,6 +363,11 @@ export function fakeDeps(overrides: Partial<Deps> = {}) {
         throw new Error("ops jobs reader not faked in unit tests");
       },
     }),
+    opsAreas: new Proxy({} as Deps["opsAreas"], {
+      get: () => async () => {
+        throw new Error("ops areas reader not faked in unit tests");
+      },
+    }),
     opsActions: new Proxy({} as Deps["opsActions"], {
       get: () => async () => {
         throw new Error("ops job actions not faked in unit tests");

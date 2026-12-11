@@ -27,6 +27,7 @@ import type {
 } from "@wokka/contracts";
 import type { PricedJob, RateCardSnapshot } from "@wokka/core";
 import type { PaymentGateway } from "../payments/gateway";
+import type { OpsAreasReader } from "./ops-areas";
 import type { OpsJobActions } from "./ops-job-actions";
 import type { OpsJobsReader } from "./ops-jobs";
 
@@ -297,6 +298,7 @@ export interface Deps {
   ops: OpsStore;
   opsJobs: OpsJobsReader;
   opsActions: OpsJobActions;
+  opsAreas: OpsAreasReader;
   /** Non-null only in demo mode (never in production). */
   demo: DemoSettings | null;
   /** null when no payment provider is configured: pay endpoints answer 503. */
