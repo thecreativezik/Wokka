@@ -4,7 +4,6 @@ import {
   type OpsCandidate,
   type OpsJobDetail,
   PriceReason,
-  REASON_LABELS,
   ReassignReason,
   type RefundPreview,
   RefundReason,
@@ -13,6 +12,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { ApiFailure, call } from "@/lib/client";
 import { ghs, when } from "@/lib/format";
+import { Modal, Reason } from "../form";
 import { Icon } from "../icons";
 import { Avatar } from "../ui";
 import type { PanelAction } from "./panel";
@@ -26,75 +26,6 @@ const errorText = (e: unknown) =>
 const newKey = () => crypto.randomUUID();
 const toPesewas = (text: string) =>
   Math.round(Number.parseFloat(text.replace(/[^\d.]/g, "") || "0") * 100);
-
-function Reason({
-  codes,
-  value,
-  onChange,
-  note,
-  onNote,
-  notePlaceholder,
-}: {
-  codes: readonly string[];
-  value: string;
-  onChange: (v: string) => void;
-  note: string;
-  onNote: (v: string) => void;
-  notePlaceholder: string;
-}) {
-  return (
-    <>
-      <div className="field">
-        <label htmlFor="dlg-reason">Reason</label>
-        <select id="dlg-reason" value={value} onChange={(e) => onChange(e.target.value)}>
-          {codes.map((c) => (
-            <option key={c} value={c}>
-              {REASON_LABELS[c] ?? c}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="field">
-        <label htmlFor="dlg-note">Note for the record</label>
-        <textarea
-          id="dlg-note"
-          value={note}
-          onChange={(e) => onNote(e.target.value)}
-          placeholder={notePlaceholder}
-          maxLength={500}
-        />
-      </div>
-    </>
-  );
-}
-
-function Modal(props: {
-  title: string;
-  desc: React.ReactNode;
-  children?: React.ReactNode;
-  footer: React.ReactNode;
-  onClose: () => void;
-  error: string | null;
-}) {
-  return (
-    <>
-      <button type="button" className="scrim" aria-label="Close" onClick={props.onClose} />
-      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
-        <div>
-          <h2 id="dlg-t">{props.title}</h2>
-          <p className="desc">{props.desc}</p>
-        </div>
-        {props.children}
-        {props.error && (
-          <p className="dlg-err" role="alert">
-            {props.error}
-          </p>
-        )}
-        <footer>{props.footer}</footer>
-      </div>
-    </>
-  );
-}
 
 /** Pick a tasker from the ranked candidates; reassigning also asks why. */
 function AssignSheet({ dialog, detail, onClose, onDone }: Props) {

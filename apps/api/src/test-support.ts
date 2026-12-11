@@ -519,6 +519,17 @@ export function fakeOps(): OpsStore & { staff: Map<string, StaffRecord>; audit: 
       sessions.add(sessionId);
     },
     async touch() {},
+    async listStaff() {
+      return [...staff.values()].map((m) => ({
+        userId: m.userId,
+        name: m.name,
+        phone: m.phone,
+        role: m.role,
+        status: m.status,
+        lastSeenAt: null,
+        joinedAt: NOW.toISOString(),
+      }));
+    },
     async listSettings() {
       return [...settings.values()];
     },

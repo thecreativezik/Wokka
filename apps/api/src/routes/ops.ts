@@ -10,6 +10,7 @@ import {
 import type { Hono } from "hono";
 import { HttpError, notFound } from "../errors";
 import { mount, secondFactorPassed } from "../http";
+import { maskPhone } from "../ops/can";
 import { CONTROL_INFO, SETTING_RULES } from "../ops/rules";
 import type { AuthUser, Deps } from "../store/types";
 
@@ -126,6 +127,14 @@ export function registerOpsRoutes(app: Hono, deps: Deps) {
   });
 
   mount(app, deps, routes.opsAudit, ({ query }) => deps.ops.listAudit(query));
+
+  mount(app, deps, routes.opsStaff, async ({ staff }) => {
+    const items = (await deps.ops.listStaff()).map((m) => ({
+      ...m,
+      phone: maskPhone(m.phone, staff.role),
+    }));
+    return { items, total: items.length };
+  });
 
   // ----- demo mode only: 404 otherwise -----
   mount(app, deps, routes.opsDemoJoin, async ({ user, body }) => {

@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { Phone } from "../common";
-import { Capability, StaffRole } from "./permissions";
+import { IsoDateTime, Phone } from "../common";
+import { Capability, StaffRole, StaffStatus } from "./permissions";
 
 /**
  * GET /ops/me — the signed-in staff member. Works before the second factor so the console can
@@ -34,3 +34,22 @@ export type OpsTwoFactorBody = z.infer<typeof OpsTwoFactorBody>;
  */
 export const OpsDemoJoinBody = z.object({ role: StaffRole });
 export type OpsDemoJoinBody = z.infer<typeof OpsDemoJoinBody>;
+
+/** GET /ops/staff — everyone with console access, for Team and audit. */
+export const OpsStaffMember = z.object({
+  userId: z.uuid(),
+  name: z.string().nullable(),
+  /** Masked unless the role may see personal data. */
+  phone: z.string().nullable(),
+  role: StaffRole,
+  status: StaffStatus,
+  lastSeenAt: IsoDateTime.nullable(),
+  joinedAt: IsoDateTime,
+});
+export type OpsStaffMember = z.infer<typeof OpsStaffMember>;
+
+export const ListStaffResponse = z.object({
+  items: z.array(OpsStaffMember),
+  total: z.number().int(),
+});
+export type ListStaffResponse = z.infer<typeof ListStaffResponse>;

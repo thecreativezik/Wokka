@@ -327,6 +327,13 @@ export const REASON_LABELS: Record<string, string> = {
   discount: "Discount",
   dispatch: "Dispatched",
   cancelled: "Cancelled after payment",
+  decided: "We decided the real number",
+  experiment: "Trying it for a while",
+  correction: "Fixing a mistake",
+  incident: "Incident",
+  maintenance: "Maintenance",
+  capacity: "Not enough taskers",
+  test: "Testing",
   other: "Other",
 };
 

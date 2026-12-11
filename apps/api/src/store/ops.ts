@@ -73,6 +73,28 @@ export function createSupabaseOpsStore(config: DbConfig): OpsStore {
   }
 
   return {
+    async listStaff() {
+      const { data, error } = await db
+        .from("staff_members")
+        .select(
+          "user_id, role, status, last_seen_at, created_at, profiles!staff_members_user_id_fkey(full_name, phone)",
+        )
+        .order("created_at");
+      if (error) fail(error);
+      return data.map((row) => {
+        const profile = row.profiles as { full_name: string | null; phone: string | null } | null;
+        return {
+          userId: row.user_id,
+          name: profile?.full_name ?? null,
+          phone: profile?.phone ?? null,
+          role: row.role,
+          status: row.status,
+          lastSeenAt: row.last_seen_at,
+          joinedAt: row.created_at,
+        };
+      });
+    },
+
     async getStaff(userId) {
       const { data, error } = await db
         .from("staff_members")

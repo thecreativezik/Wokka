@@ -259,6 +259,17 @@ export interface OpsStore {
     expiresAt: Date,
   ): Promise<void>;
   touch(userId: string, at: Date): Promise<void>;
+  listStaff(): Promise<
+    {
+      userId: string;
+      name: string | null;
+      phone: string | null;
+      role: StaffRole;
+      status: StaffStatus;
+      lastSeenAt: string | null;
+      joinedAt: string;
+    }[]
+  >;
   listSettings(): Promise<Setting[]>;
   /** Throws HttpError 409 version_conflict or 404 not_found. */
   updateSetting(
