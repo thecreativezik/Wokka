@@ -25,6 +25,7 @@ export default async function BusinessLayout({
       today={today}
       user={{ fullName: me.user.fullName, phone: me.user.phone, photoUrl: me.user.photoUrl }}
       demo={config.demo}
+      rules={config.booking}
     >
       {children}
     </Shell>

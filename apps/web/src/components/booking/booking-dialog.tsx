@@ -19,7 +19,16 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { ghs } from "@/lib/format";
 import { CheckIcon, XIcon } from "../ui";
-import { ask, type BookingPayload, dayPhrase, inOutcome, STEPS, useFlow } from "./flow";
+import {
+  ask,
+  type BookingPayload,
+  dayPhrase,
+  hintFor,
+  inOutcome,
+  type Rules,
+  STEPS,
+  useFlow,
+} from "./flow";
 import { NextButton, PaymentScreen, StepBody } from "./steps";
 
 export type BookController = ReturnType<typeof createDialogController<BookingPayload>>;
@@ -32,6 +41,7 @@ type Props = {
   today: string;
   userPhone: string | null;
   demo: AppConfig["demo"];
+  rules: Rules;
 };
 
 export function BookingDialog(p: Props) {
@@ -77,9 +87,10 @@ function Body({
   today,
   userPhone,
   demo,
+  rules,
 }: Props & { payload: BookingPayload }) {
   const router = useRouter();
-  const f = useFlow({ sites, payload, today, businessId, userPhone });
+  const f = useFlow({ sites, payload, today, rules, businessId, userPhone });
   const { pay, b } = f;
 
   useEffect(() => {
@@ -166,7 +177,7 @@ function Body({
                 <div className="st-panel-in">
                   {seen ? (
                     <div className="st-panel-body">
-                      <p className="bk-hint">{s.hint}</p>
+                      <p className="bk-hint">{hintFor(f, i)}</p>
                       <StepBody f={f} i={i} today={today} demo={demo} />
                     </div>
                   ) : null}

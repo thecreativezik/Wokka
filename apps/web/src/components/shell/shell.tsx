@@ -28,6 +28,8 @@ type ShellValue = {
   today: string;
   user: ShellUser;
   demo: AppConfig["demo"];
+  /** The live booking rules from GET /config. */
+  rules: AppConfig["booking"];
   jobPop: JobController;
   bookPop: BookController;
 };
@@ -57,6 +59,7 @@ export function Shell({
   today,
   user,
   demo,
+  rules,
   children,
 }: Omit<ShellValue, "jobPop" | "bookPop"> & {
   businesses: BusinessSummary[];
@@ -71,7 +74,7 @@ export function Shell({
       ?.href ?? "";
 
   return (
-    <ShellContext.Provider value={{ business, sites, today, user, demo, jobPop, bookPop }}>
+    <ShellContext.Provider value={{ business, sites, today, user, demo, rules, jobPop, bookPop }}>
       <header className="shell-nav">
         <Link href={base} className="wordmark" aria-label="Wokka, overview">
           Wokka
@@ -161,6 +164,7 @@ export function Shell({
         today={today}
         userPhone={user.phone}
         demo={demo}
+        rules={rules}
       />
     </ShellContext.Provider>
   );

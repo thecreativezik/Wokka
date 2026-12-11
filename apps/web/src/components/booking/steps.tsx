@@ -124,6 +124,7 @@ export function WhenStep({ f, today }: { f: Flow; today: string }) {
           value={b.hour}
           onChange={b.setHour}
           label="Start time"
+          rules={b.rules}
         />
       </section>
     </div>

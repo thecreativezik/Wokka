@@ -6,6 +6,7 @@
  */
 
 import type {
+  AppConfig,
   CatalogueResponse,
   JobDetail,
   MomoNetwork,
@@ -28,12 +29,20 @@ import { addDays, dayRel, ghs, isoAt } from "@/lib/format";
 
 export type BookingPayload = { siteId?: string; date?: string };
 
-/** Booking rules from the API: 07:00–18:00 starts, 2 hours' notice. We offer the next 30 days. */
-export const HOURS = Array.from({ length: 11 }, (_, i) => `${String(7 + i).padStart(2, "0")}:00`);
-const NOTICE_MS = 2 * 60 * 60 * 1000;
-const DAYS_AHEAD = 30;
+/** The booking rules ops set in the console, from GET /config. The API still enforces them. */
+export type Rules = AppConfig["booking"];
+/** The day strip offers at most this many days, even when ops allow booking further ahead. */
+const DAYS_SHOWN = 30;
 const POLL_MS = 3000;
 const GIVE_UP_MS = 3 * 60 * 1000;
+
+const pad = (n: number) => String(n).padStart(2, "0");
+/** Every bookable start time, on the hour. The latest start hour is itself bookable. */
+export const hoursFor = (r: Rules) =>
+  Array.from(
+    { length: Math.max(0, r.latestStartHour - r.earliestStartHour + 1) },
+    (_, i) => `${pad(r.earliestStartHour + i)}:00`,
+  );
 
 /** Sensible starting quantities by rate item code; anything else starts at zero. */
 export const DEFAULTS: Record<string, number> = {
@@ -45,14 +54,14 @@ export const DEFAULTS: Record<string, number> = {
 
 export const catalogueCache = new Map<string, CatalogueResponse>();
 
-export const tooSoon = (date: string, hour: string, today: string) =>
-  date === today && Date.parse(isoAt(date, hour)) - Date.now() < NOTICE_MS;
-export const firstHour = (date: string, today: string) =>
-  HOURS.find((h) => !tooSoon(date, h, today)) ?? null;
-const bookableDays = (today: string) =>
-  Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(today, i)).filter((d) =>
-    firstHour(d, today),
-  );
+export const tooSoon = (date: string, hour: string, today: string, r: Rules) =>
+  date === today && Date.parse(isoAt(date, hour)) - Date.now() < r.minLeadMinutes * 60_000;
+export const firstHour = (date: string, today: string, r: Rules) =>
+  hoursFor(r).find((h) => !tooSoon(date, h, today, r)) ?? null;
+const bookableDays = (today: string, r: Rules) =>
+  Array.from({ length: Math.min(r.maxDaysAhead + 1, DAYS_SHOWN) }, (_, i) =>
+    addDays(today, i),
+  ).filter((d) => firstHour(d, today, r));
 
 /** "today", "tomorrow" or "on Mon 14 Dec", for use inside a sentence. */
 export const dayPhrase = (d: string, today: string) => {
@@ -119,13 +128,15 @@ export function useBooking({
   sites,
   payload,
   today,
+  rules,
 }: {
   sites: Site[];
   payload: BookingPayload;
   today: string;
+  rules: Rules;
 }) {
   const bookable = sites.filter((s) => s.zone);
-  const days = useMemo(() => bookableDays(today), [today]);
+  const days = useMemo(() => bookableDays(today, rules), [today, rules]);
   const [site, setSite] = useState(
     payload.siteId && bookable.some((s) => s.id === payload.siteId)
       ? payload.siteId
@@ -138,7 +149,9 @@ export function useBooking({
         ? days[1]
         : (days[0] ?? today),
   );
-  const [hour, setHour] = useState("09:00");
+  const [hour, setHour] = useState(() =>
+    hoursFor(rules).includes("09:00") ? "09:00" : (hoursFor(rules)[0] ?? "09:00"),
+  );
   const [code, setCode] = useState("");
   const [qty, setQty] = useState<Record<string, number>>({});
   const siteObj = bookable.find((s) => s.id === site);
@@ -165,8 +178,9 @@ export function useBooking({
   }, [category, code]);
 
   useEffect(() => {
-    if (tooSoon(date, hour, today)) setHour(firstHour(date, today) ?? hour);
-  }, [date, hour, today]);
+    if (tooSoon(date, hour, today, rules) || !hoursFor(rules).includes(hour))
+      setHour(firstHour(date, today, rules) ?? hour);
+  }, [date, hour, today, rules]);
 
   const items = useMemo(
     () =>
@@ -193,6 +207,7 @@ export function useBooking({
         .join(", ")
     : "";
   return {
+    rules,
     bookable,
     site,
     setSite,
@@ -374,7 +389,7 @@ export const STEPS = [
     key: "when",
     title: "When",
     question: "When should we come?",
-    hint: "Visits take about 3 hours. Book at least 2 hours ahead.",
+    hint: "Visits take about 3 hours.",
   },
   {
     key: "details",
@@ -395,16 +410,18 @@ export function useFlow({
   sites,
   payload,
   today,
+  rules,
   businessId,
   userPhone,
 }: {
   sites: Site[];
   payload: BookingPayload;
   today: string;
+  rules: Rules;
   businessId: string;
   userPhone: string | null;
 }) {
-  const b = useBooking({ sites, payload, today });
+  const b = useBooking({ sites, payload, today, rules });
   const pay = usePay(businessId);
   const [at, setAt] = useState(0);
   const [reached, setReached] = useState(0);
@@ -463,6 +480,14 @@ export const ask = (f: Flow, i: number) =>
   i === 2 && f.b.category?.code.startsWith("laundry")
     ? "How much laundry?"
     : (STEPS[i]?.question ?? "");
+
+/** The line under a step's question. The notice period comes from the live booking rules. */
+export const hintFor = (f: Flow, i: number) => {
+  const lead = f.b.rules.minLeadMinutes;
+  if (i !== 1 || lead <= 0) return STEPS[i]?.hint ?? "";
+  const notice = lead % 60 === 0 ? `${lead / 60} hour${lead === 60 ? "" : "s"}` : `${lead} minutes`;
+  return `Visits take about 3 hours. Book at least ${notice} ahead.`;
+};
 
 /** True while a payment screen (waiting, Telecel code, confirmed) replaces the form. */
 export const inOutcome = (pay: Pay) =>

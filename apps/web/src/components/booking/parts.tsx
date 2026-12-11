@@ -5,7 +5,7 @@
 import type { MomoNetwork, RateItem } from "@wokka/contracts";
 import { dayShort, ghs } from "@/lib/format";
 import { MinusIcon, PlusIcon } from "../ui";
-import { HOURS, NETWORKS, shortName, tooSoon, unitLabel } from "./flow";
+import { hoursFor, NETWORKS, type Rules, shortName, tooSoon, unitLabel } from "./flow";
 
 export function DayStrip({
   days,
@@ -47,22 +47,24 @@ export function TimeGrid({
   value,
   onChange,
   label,
+  rules,
 }: {
   date: string;
   today: string;
   value: string;
   onChange: (h: string) => void;
   label: string;
+  rules: Rules;
 }) {
   return (
     // biome-ignore lint/a11y/useSemanticElements: a group of toggle buttons, not a form fieldset
     <div className="bk-times" role="group" aria-label={label}>
-      {HOURS.map((h) => (
+      {hoursFor(rules).map((h) => (
         <button
           key={h}
           type="button"
           aria-pressed={h === value}
-          disabled={tooSoon(date, h, today)}
+          disabled={tooSoon(date, h, today, rules)}
           className="bk-time"
           onClick={() => onChange(h)}
         >

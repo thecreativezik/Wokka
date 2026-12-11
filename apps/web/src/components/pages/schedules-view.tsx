@@ -14,7 +14,7 @@ import { changeSchedule, createSchedule, loadCatalogue } from "@/lib/actions";
 import { addDays, dayShort, ghs, localDate, localTime } from "@/lib/format";
 import { Choice, Stepper } from "../board/controls";
 import { Head } from "../board/job-panel";
-import { catalogueCache, DEFAULTS, HOURS } from "../booking/flow";
+import { catalogueCache, DEFAULTS, hoursFor } from "../booking/flow";
 import { useShell } from "../shell/shell";
 import { PlusIcon, Spinner } from "../ui";
 
@@ -185,7 +185,7 @@ function NewSchedule({ label = "New schedule" }: { label?: string }) {
 
 function ScheduleForm({ close }: { close: () => void }) {
   const router = useRouter();
-  const { business, sites, today } = useShell();
+  const { business, sites, today, rules } = useShell();
   const bookable = sites.filter((s) => s.zone);
   const [siteId, setSiteId] = useState(bookable[0]?.id ?? "");
   const [catalogue, setCatalogue] = useState<CatalogueResponse | null>(null);
@@ -309,7 +309,7 @@ function ScheduleForm({ close }: { close: () => void }) {
               labelledBy="sc-time"
               value={time}
               onChange={setTime}
-              items={HOURS.map((h) => ({ value: h, label: h }))}
+              items={hoursFor(rules).map((h) => ({ value: h, label: h }))}
             />
           </div>
           <div className="field">
