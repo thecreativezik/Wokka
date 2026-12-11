@@ -393,4 +393,72 @@ begin
 end $$;
 rollback;
 
+-- ---------- console job actions (service role, as the API calls them) ----------
+begin;
+-- A second active tasker for reassign and standby.
+insert into auth.users (id, phone) values ('00000000-0000-0000-0000-0000000000e1', '233200000009');
+insert into public.taskers (id, user_id, status)
+values ('00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000e1', 'active');
+update public.profiles set full_name = 'Kojo Standby' where id = '00000000-0000-0000-0000-0000000000e1';
+set local role service_role;
+do $$
+declare
+  v_staff uuid := '00000000-0000-0000-0000-0000000000a1';
+  v_rule uuid := (select id from public.commission_rules where kind = 'one_off_individual' and valid_to is null);
+  v_paid uuid; v_done uuid; v_audit bigint; v_again bigint;
+  v_story jsonb := jsonb_build_object('customer_user_id', '00000000-0000-0000-0000-0000000000b1',
+    'business_id', '00000000-0000-0000-0000-00000000b001', 'site_id', '00000000-0000-0000-0000-00000000b002',
+    'category_id', (select id from public.service_categories where code = 'cleaning_regular'),
+    'zone_id', (select id from public.zones where code = 'osu'), 'scheduled_start', '2026-12-21 09:00:00+00',
+    'rate_card_id', (select id from public.rate_cards where status = 'active'), 'price', 6000,
+    'booked_at', '2026-12-10 08:00:00+00', 'actor_kind', 'business_member');
+  v_lines jsonb := jsonb_build_array(jsonb_build_object('rate_item_id', (select id from public.rate_items where code = 'standard_room'),
+    'description', 'Room', 'unit', 'per_room', 'quantity', 1, 'unit_price_pesewas', 6000, 'total_pesewas', 6000));
+begin
+  v_paid := public.demo_create_job_story(v_story, v_lines,
+    jsonb_build_array(jsonb_build_object('do', 'pay', 'at', '2026-12-10 08:10:00+00')));
+  -- assign, then reassign, then standby: each audited with the tasker change.
+  perform public.ops_assign_job(v_paid, '00000000-0000-0000-0000-0000000000d2', v_rule, 1050, 4950, v_staff, 'dispatch', null);
+  assert (select status from public.jobs where id = v_paid) = 'assigned', 'assigned';
+  perform public.ops_assign_job(v_paid, '00000000-0000-0000-0000-0000000000e2', v_rule, 1050, 4950, v_staff, 'better_fit', 'closer');
+  assert (select assigned_tasker_id from public.jobs where id = v_paid) = '00000000-0000-0000-0000-0000000000e2', 'reassigned';
+  assert (select changes -> 0 ->> 'before' from public.audit_log where entity_id = v_paid::text and action = 'job.reassign') = 'Ama Tasker', 'reassign diff';
+  assert (select simulated from public.audit_log where entity_id = v_paid::text and action = 'job.reassign'), 'demo job audit is simulated';
+  perform pg_temp.expect_error(format($q$select public.ops_assign_job(%L, '00000000-0000-0000-0000-0000000000e2', %L, 1050, 4950, %L, 'x', null)$q$, v_paid, v_rule, v_staff), '%already assigned%');
+  perform public.ops_standby_job(v_paid, '00000000-0000-0000-0000-0000000000d2', v_rule, 1050, 4950, v_staff, 'no_show', null);
+  assert (select count(*) from public.incidents where job_id = v_paid and kind = 'no_show') = 1, 'no-show logged';
+
+  -- Cancelling a paid job refunds it in full, balanced in the ledger.
+  perform public.ops_cancel_job(v_paid, 'customer_request', 'guest left early', v_staff, 'cancel-1', true);
+  assert (select status from public.jobs where id = v_paid) = 'cancelled', 'cancelled';
+  assert (select sum(amount_pesewas) from public.refunds where job_id = v_paid) = 6000, 'refunded in full';
+  assert (select status from public.payments where job_id = v_paid and status <> 'failed') = 'refunded', 'payment marked refunded';
+  assert (select sum(e.amount_pesewas) from public.ledger_entries e join public.ledger_transactions t on t.id = e.transaction_id
+          join public.ledger_accounts a on a.id = e.account_id where t.job_id = v_paid and a.code = 'customer_prepayments') = 0,
+         'prepayment fully released';
+
+  -- A partial refund after the work: tasker share clawed back pro rata; a retry is a no-op.
+  v_done := public.demo_create_job_story(v_story, v_lines, jsonb_build_array(
+    jsonb_build_object('do', 'pay', 'at', '2026-12-10 08:10:00+00'),
+    jsonb_build_object('do', 'assign', 'at', '2026-12-10 08:30:00+00', 'tasker', '00000000-0000-0000-0000-0000000000d2', 'rule', v_rule, 'commission', 1050, 'payout', 4950),
+    jsonb_build_object('do', 'check_in', 'at', '2026-12-21 08:58:00+00'),
+    jsonb_build_object('do', 'complete', 'at', '2026-12-21 11:00:00+00')));
+  v_audit := public.ops_refund_job(v_done, 2000, 'quality', 'missed the balcony', v_staff, 'refund-1', true);
+  v_again := public.ops_refund_job(v_done, 2000, 'quality', 'missed the balcony', v_staff, 'refund-1', true);
+  assert v_audit = v_again, 'idempotent refund returns the same audit entry';
+  assert (select count(*) from public.refunds where job_id = v_done) = 1, 'refunded once';
+  assert (select from_tasker_pesewas from public.refunds where job_id = v_done) = 1650, 'tasker share 4950/6000 of 2000';
+  assert (select status from public.payments where job_id = v_done and status <> 'failed') = 'partially_refunded', 'partial';
+  perform pg_temp.expect_error(format($q$select public.ops_refund_job(%L, 5000, 'quality', null, %L, 'refund-2', true)$q$, v_done, v_staff), '%more than the%');
+  perform pg_temp.expect_error(format($q$select public.ops_cancel_job(%L, 'other', null, %L, 'c2', true)$q$, v_done, v_staff), '%expected%');
+  perform pg_temp.expect_error(format($q$select public.ops_adjust_price(%L, 7000, %L, 'x', null)$q$, v_done, v_staff), '%expected%');
+
+  -- Notes are append-only and staff-only.
+  perform public.ops_add_job_note(v_done, 'Called Ama at 06:55, no answer', v_staff);
+  assert (select body from public.job_notes where job_id = v_done) = 'Called Ama at 06:55, no answer', 'note saved';
+  perform pg_temp.expect_error(format($q$select public.ops_add_job_note(%L, 'hi', '00000000-0000-0000-0000-0000000000b1')$q$, v_done), '%not an active staff member%');
+  perform pg_temp.expect_error($q$delete from public.job_notes$q$, '%append-only%');
+end $$;
+rollback;
+
 \echo 'ALL CHECKS PASSED'

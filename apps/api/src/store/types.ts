@@ -27,6 +27,7 @@ import type {
 } from "@wokka/contracts";
 import type { PricedJob, RateCardSnapshot } from "@wokka/core";
 import type { PaymentGateway } from "../payments/gateway";
+import type { OpsJobActions } from "./ops-job-actions";
 import type { OpsJobsReader } from "./ops-jobs";
 
 /** The logged-in caller. accessToken is passed on so database reads run under RLS. */
@@ -284,6 +285,7 @@ export interface Deps {
   lifecycle: LifecycleStore;
   ops: OpsStore;
   opsJobs: OpsJobsReader;
+  opsActions: OpsJobActions;
   /** Non-null only in demo mode (never in production). */
   demo: DemoSettings | null;
   /** null when no payment provider is configured: pay endpoints answer 503. */

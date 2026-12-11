@@ -363,6 +363,11 @@ export function fakeDeps(overrides: Partial<Deps> = {}) {
         throw new Error("ops jobs reader not faked in unit tests");
       },
     }),
+    opsActions: new Proxy({} as Deps["opsActions"], {
+      get: () => async () => {
+        throw new Error("ops job actions not faked in unit tests");
+      },
+    }),
     demo: null,
     gateway: null,
     paymentEmailDomain: "customers.wokka.invalid",

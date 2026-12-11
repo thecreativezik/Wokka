@@ -512,6 +512,46 @@ export type Database = {
           },
         ];
       };
+      job_notes: {
+        Row: {
+          author_user_id: string;
+          body: string;
+          created_at: string;
+          id: string;
+          job_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_user_id: string;
+          body: string;
+          created_at?: string;
+          id?: string;
+          job_id: string;
+        };
+        Update: {
+          author_user_id?: string;
+          body?: string;
+          created_at?: string;
+          id?: string;
+          job_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "job_notes_author_user_id_fkey";
+            columns: ["author_user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "job_notes_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       job_photos: {
         Row: {
           id: string;
@@ -1216,6 +1256,77 @@ export type Database = {
           },
         ];
       };
+      refunds: {
+        Row: {
+          amount_pesewas: number;
+          created_at: string;
+          created_by: string;
+          from_commission_pesewas: number;
+          from_tasker_pesewas: number;
+          id: string;
+          idempotency_key: string | null;
+          job_id: string;
+          payment_id: string;
+          reason_code: string;
+          reason_note: string | null;
+          simulated: boolean;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_pesewas: number;
+          created_at?: string;
+          created_by: string;
+          from_commission_pesewas?: number;
+          from_tasker_pesewas?: number;
+          id?: string;
+          idempotency_key?: string | null;
+          job_id: string;
+          payment_id: string;
+          reason_code: string;
+          reason_note?: string | null;
+          simulated?: boolean;
+          status?: string;
+        };
+        Update: {
+          amount_pesewas?: number;
+          created_at?: string;
+          created_by?: string;
+          from_commission_pesewas?: number;
+          from_tasker_pesewas?: number;
+          id?: string;
+          idempotency_key?: string | null;
+          job_id?: string;
+          payment_id?: string;
+          reason_code?: string;
+          reason_note?: string | null;
+          simulated?: boolean;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "refunds_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "refunds_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "refunds_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: false;
+            referencedRelation: "payments";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       service_categories: {
         Row: {
           code: string;
@@ -1756,6 +1867,56 @@ export type Database = {
         Args: { p_job: Json; p_lines: Json; p_steps: Json };
         Returns: string;
       };
+      ops_add_job_note: {
+        Args: { p_body: string; p_job_id: string; p_staff: string };
+        Returns: number;
+      };
+      ops_adjust_price: {
+        Args: {
+          p_job_id: string;
+          p_price_pesewas: number;
+          p_reason_code: string;
+          p_reason_note: string;
+          p_staff: string;
+        };
+        Returns: number;
+      };
+      ops_assign_job: {
+        Args: {
+          p_commission_pesewas: number;
+          p_commission_rule_id: string;
+          p_job_id: string;
+          p_payout_pesewas: number;
+          p_reason_code: string;
+          p_reason_note: string;
+          p_staff: string;
+          p_tasker_id: string;
+        };
+        Returns: number;
+      };
+      ops_cancel_job: {
+        Args: {
+          p_idempotency_key: string;
+          p_job_id: string;
+          p_reason_code: string;
+          p_reason_note: string;
+          p_simulated: boolean;
+          p_staff: string;
+        };
+        Returns: number;
+      };
+      ops_refund_job: {
+        Args: {
+          p_amount_pesewas: number;
+          p_idempotency_key: string;
+          p_job_id: string;
+          p_reason_code: string;
+          p_reason_note: string;
+          p_simulated: boolean;
+          p_staff: string;
+        };
+        Returns: number;
+      };
       ops_set_staff: {
         Args: {
           p_by: string;
@@ -1780,6 +1941,19 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      ops_standby_job: {
+        Args: {
+          p_commission_pesewas: number;
+          p_commission_rule_id: string;
+          p_job_id: string;
+          p_payout_pesewas: number;
+          p_reason_code: string;
+          p_reason_note: string;
+          p_staff: string;
+          p_standby_tasker_id: string;
+        };
+        Returns: number;
       };
       ops_update_setting: {
         Args: {

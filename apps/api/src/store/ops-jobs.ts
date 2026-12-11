@@ -256,6 +256,8 @@ export function createOpsJobsReader(config: DbConfig) {
         ratings,
         audit,
         taskerRatings,
+        notes,
+        refunds,
       ] = await Promise.all([
         db
           .from("job_line_items")
@@ -301,6 +303,8 @@ export function createOpsJobsReader(config: DbConfig) {
               .select("score, jobs!inner(assigned_tasker_id)")
               .eq("jobs.assigned_tasker_id", j.assigned_tasker_id)
           : Promise.resolve({ data: [] as { score: number }[], error: null }),
+        db.from("job_notes").select("id, body, author_user_id, created_at").eq("job_id", jobId),
+        db.from("refunds").select("amount_pesewas, status").eq("job_id", jobId),
       ]);
       for (const r of [
         lines,
@@ -313,12 +317,15 @@ export function createOpsJobsReader(config: DbConfig) {
         ratings,
         audit,
         taskerRatings,
+        notes,
+        refunds,
       ])
         if (r.error) fail(r.error);
 
       const people = new Set<string>();
       for (const e of events.data ?? []) if (e.actor_user_id) people.add(e.actor_user_id);
       for (const a of audit.data ?? []) if (a.actor_user_id) people.add(a.actor_user_id);
+      for (const n of notes.data ?? []) people.add(n.author_user_id);
       for (const p of photos.data ?? []) if (p.uploaded_by) people.add(p.uploaded_by);
       const names = new Map<string, string | null>();
       if (people.size) {
@@ -442,23 +449,35 @@ export function createOpsJobsReader(config: DbConfig) {
           score: r.score,
           comment: r.comment,
         })),
-        ...(audit.data ?? []).map((a) => ({
-          kind: "audit" as const,
-          id: `audit-${a.id}`,
-          at: a.at,
-          actor: actor("staff", a.actor_user_id, null),
-          simulated: a.simulated,
-          action: a.action,
-          changes:
-            (a.changes as TimelineItem extends never
-              ? never
-              : { field: string; label: string; before: unknown; after: unknown }[]) ?? [],
-          reason: a.reason_code ? { code: a.reason_code, note: a.reason_note } : null,
+        ...(notes.data ?? []).map((n) => ({
+          kind: "note" as const,
+          id: `note-${n.id}`,
+          at: n.created_at,
+          actor: actor("staff", n.author_user_id, null),
+          simulated: sim,
+          body: n.body,
         })),
+        // A note's audit row would repeat the note itself.
+        ...(audit.data ?? [])
+          .filter((a) => a.action !== "job.note")
+          .map((a) => ({
+            kind: "audit" as const,
+            id: `audit-${a.id}`,
+            at: a.at,
+            actor: actor("staff", a.actor_user_id, null),
+            simulated: a.simulated,
+            action: a.action,
+            changes:
+              (a.changes as TimelineItem extends never
+                ? never
+                : { field: string; label: string; before: unknown; after: unknown }[]) ?? [],
+            reason: a.reason_code ? { code: a.reason_code, note: a.reason_note } : null,
+          })),
       ].sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
 
+      // Refunded payments still count as paid; what went back is in `refunded`.
       const paidPesewas = (payments.data ?? [])
-        .filter((p) => p.status === "succeeded")
+        .filter((p) => ["succeeded", "partially_refunded", "refunded"].includes(p.status))
         .reduce((s, p) => s + p.amount_pesewas, 0);
       const ratingsList = (taskerRatings.data ?? []) as { score: number }[];
       const arrival = (checkins.data ?? [])
@@ -530,7 +549,11 @@ export function createOpsJobsReader(config: DbConfig) {
             commission: j.commission_pesewas === null ? null : ghs(j.commission_pesewas),
             taskerPayout: j.tasker_payout_pesewas === null ? null : ghs(j.tasker_payout_pesewas),
             paid: ghs(paidPesewas),
-            refunded: ghs(0),
+            refunded: ghs(
+              (refunds.data ?? [])
+                .filter((r) => r.status !== "failed")
+                .reduce((sum, r) => sum + r.amount_pesewas, 0),
+            ),
           },
           incidentIds: (incidents.data ?? []).map((i) => i.id),
           conversationIds: [],

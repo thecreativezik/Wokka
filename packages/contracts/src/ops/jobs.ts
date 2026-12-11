@@ -10,7 +10,7 @@ import {
   PhotoKind,
 } from "../enums";
 import { QuoteLine } from "../quotes";
-import { Can, FieldChange, OpsPageQuery, opsPage } from "./common";
+import { Can, FieldChange, mutationOf, OpsPageQuery, opsPage, reasonOf } from "./common";
 
 /** Things the console flags on a job so staff notice them. */
 export const JobFlag = z.enum([
@@ -281,3 +281,104 @@ export const OpsSearchResponse = z.object({
   businesses: z.array(z.object({ id: Id, name: z.string() })),
 });
 export type OpsSearchResponse = z.infer<typeof OpsSearchResponse>;
+
+// ---------- job actions (POST /ops/jobs/:jobId/...) ----------
+// Each takes a reason from its own list plus optional words, and returns the updated detail with
+// the audit entry id. Money actions also take an Idempotency-Key header.
+
+export const ReassignReason = z.enum([
+  "better_fit",
+  "tasker_unavailable",
+  "customer_request",
+  "other",
+]);
+export const StandbyReason = z.enum(["no_show", "running_late", "unwell", "other"]);
+export const CancelReason = z.enum([
+  "customer_request",
+  "no_tasker",
+  "duplicate",
+  "payment_problem",
+  "other",
+]);
+export const RefundReason = z.enum(["quality", "no_show", "damage", "goodwill", "other"]);
+export const PriceReason = z.enum(["quote_error", "extra_work", "discount", "other"]);
+
+/** Human wording for every reason code, so the console's selects and the audit log agree. */
+export const REASON_LABELS: Record<string, string> = {
+  better_fit: "Better fit for the job",
+  tasker_unavailable: "Tasker can't make it",
+  customer_request: "Customer asked",
+  no_show: "Tasker didn't show",
+  running_late: "Tasker running late",
+  unwell: "Tasker unwell",
+  no_tasker: "No tasker available",
+  duplicate: "Duplicate booking",
+  payment_problem: "Payment problem",
+  quality: "Work not up to standard",
+  damage: "Damage",
+  goodwill: "Goodwill",
+  quote_error: "Quote was wrong",
+  extra_work: "Extra work agreed",
+  discount: "Discount",
+  dispatch: "Dispatched",
+  cancelled: "Cancelled after payment",
+  other: "Other",
+};
+
+/** assign (paid job) and reassign (assigned job): the tasker picked from the candidates. */
+export const OpsAssignBody = z.object({
+  taskerId: Id,
+  reason: reasonOf(ReassignReason).optional(),
+});
+export type OpsAssignBody = z.infer<typeof OpsAssignBody>;
+
+/** standby: the assigned tasker can't come; taskerId omitted = the best free candidate. */
+export const OpsStandbyBody = z.object({
+  taskerId: Id.optional(),
+  reason: reasonOf(StandbyReason),
+});
+export type OpsStandbyBody = z.infer<typeof OpsStandbyBody>;
+
+/** cancel: open jobs only; anything paid is refunded in full first. */
+export const OpsCancelBody = z.object({ reason: reasonOf(CancelReason) });
+export type OpsCancelBody = z.infer<typeof OpsCancelBody>;
+
+export const OpsRefundBody = z.object({ amount: Money, reason: reasonOf(RefundReason) });
+export type OpsRefundBody = z.infer<typeof OpsRefundBody>;
+
+export const DryRunQuery = z.object({
+  dryRun: z
+    .enum(["1", "0", "true", "false"])
+    .optional()
+    .transform((v) => v === "1" || v === "true"),
+});
+
+/** Where a refund comes from. A dry run returns only this, so confirm dialogs show real numbers. */
+export const RefundPreview = z.object({
+  customerGets: Money,
+  fromTasker: Money,
+  fromCommission: Money,
+  leftToRefund: Money,
+  /** Demo money: nothing reaches a processor. */
+  simulated: z.boolean(),
+});
+export type RefundPreview = z.infer<typeof RefundPreview>;
+
+export const OpsRefundResponse = z.object({
+  preview: RefundPreview,
+  item: OpsJobDetail.nullable(),
+  auditId: z.number().int().nullable(),
+});
+export type OpsRefundResponse = z.infer<typeof OpsRefundResponse>;
+
+/** Before payment only; after payment the tool is a refund. */
+export const OpsAdjustPriceBody = z.object({ price: Money, reason: reasonOf(PriceReason) });
+export type OpsAdjustPriceBody = z.infer<typeof OpsAdjustPriceBody>;
+
+export const OpsNoteBody = z.object({
+  body: z.string().trim().min(1, "Write the note first").max(2000),
+});
+export type OpsNoteBody = z.infer<typeof OpsNoteBody>;
+
+export const OpsJobMutation = mutationOf(OpsJobDetail);
+export type OpsJobMutation = z.infer<typeof OpsJobMutation>;

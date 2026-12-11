@@ -13,6 +13,7 @@ import { createPaystackGateway } from "./payments/paystack";
 import { createSupabaseJobsStore } from "./store/jobs";
 import { createSupabaseLifecycleStore } from "./store/lifecycle";
 import { createSupabaseOpsStore } from "./store/ops";
+import { createOpsJobActions } from "./store/ops-job-actions";
 import { createOpsJobsReader } from "./store/ops-jobs";
 import { createSupabasePaymentsStore } from "./store/payments";
 import { createSupabaseSitesStore } from "./store/sites";
@@ -61,6 +62,7 @@ export function depsFromEnv(): Deps {
     lifecycle: createSupabaseLifecycleStore(db),
     ops,
     opsJobs: createOpsJobsReader(db),
+    opsActions: createOpsJobActions(db),
     gateway,
     paymentEmailDomain: config.PAYMENT_EMAIL_DOMAIN,
     now,

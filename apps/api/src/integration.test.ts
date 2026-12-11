@@ -21,7 +21,9 @@ import {
   OpsCounts,
   OpsDemoSeedResponse,
   OpsJobDetail,
+  OpsJobMutation,
   OpsMe,
+  OpsRefundResponse,
   OpsSearchResponse,
   Payment,
   QuoteResponse,
@@ -582,13 +584,20 @@ describe.skipIf(!enabled)("API against local Supabase", () => {
 
   describe("operations console: jobs", () => {
     const app2 = enabled ? createApp(depsFromEnv()) : null;
-    const req = (method: string, path: string, body?: unknown, token?: string) => {
+    const req = (
+      method: string,
+      path: string,
+      body?: unknown,
+      token?: string,
+      extra: Record<string, string> = {},
+    ) => {
       if (!app2) throw new Error("integration tests need SUPABASE_URL");
       return app2.request(path, {
         method,
         headers: {
           ...(body === undefined ? {} : { "content-type": "application/json" }),
           ...(token ? { authorization: `Bearer ${token}` } : {}),
+          ...extra,
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
@@ -677,6 +686,162 @@ describe.skipIf(!enabled)("API against local Supabase", () => {
       );
       expect(asFinance.can.refund).toEqual({ allowed: true });
       expect(asFinance.header.customer.phone).toMatch(/^\+233\d{9}$/);
+    }, 120_000);
+
+    it("dispatches, notes, refunds, reprices and cancels through audited actions", async () => {
+      const ops = await staffSession("ops");
+      const finance = await staffSession("finance");
+      // A customer's own demo week, so the shared demo marketplace stays as it is.
+      const phone = `+23324${String(Math.floor(Math.random() * 1e7)).padStart(7, "0")}`;
+      await req("POST", "/auth/otp", { phone });
+      const customer = Session.parse(
+        await (await req("POST", "/auth/verify", { phone, code: "123456" })).json(),
+      ).accessToken;
+      const seed = DemoSeedResponse.parse(
+        await (await req("POST", "/demo/seed", undefined, customer)).json(),
+      );
+      const mine = ListOpsJobsResponse.parse(
+        await (
+          await req("GET", `/ops/jobs?businessId=${seed.businessId}&limit=50`, undefined, ops)
+        ).json(),
+      );
+      const find = (status: string) => {
+        const j = mine.items.find((x) => x.status === status);
+        if (!j) throw new Error(`demo week has no ${status} job`);
+        return j;
+      };
+      const paid = find("paid");
+      const completed = find("completed");
+      const quoted = find("quoted");
+
+      const ranked = OpsCandidatesResponse.parse(
+        await (await req("GET", `/ops/jobs/${paid.id}/candidates`, undefined, ops)).json(),
+      );
+      const [first, second] = ranked.items;
+      if (!first || !second) throw new Error("need two candidates");
+
+      const assigned = OpsJobMutation.parse(
+        await (
+          await req("POST", `/ops/jobs/${paid.id}/assign`, { taskerId: first.taskerId }, ops)
+        ).json(),
+      );
+      expect(assigned.item.header.status).toBe("assigned");
+      expect(assigned.auditId).toBeGreaterThan(0);
+      expect(
+        assigned.item.timeline.some((t) => t.kind === "audit" && t.action === "job.assign"),
+      ).toBe(true);
+      expect(assigned.item.can.assign?.allowed).toBe(false);
+      const twice = await req(
+        "POST",
+        `/ops/jobs/${paid.id}/assign`,
+        { taskerId: second.taskerId },
+        ops,
+      );
+      expect(twice.status).toBe(409);
+
+      const moved = OpsJobMutation.parse(
+        await (
+          await req(
+            "POST",
+            `/ops/jobs/${paid.id}/reassign`,
+            { taskerId: second.taskerId, reason: { code: "better_fit", note: "lives closer" } },
+            ops,
+          )
+        ).json(),
+      );
+      expect(moved.item.header.tasker?.id).toBe(second.taskerId);
+
+      const noted = OpsJobMutation.parse(
+        await (
+          await req("POST", `/ops/jobs/${paid.id}/notes`, { body: "Called the site manager" }, ops)
+        ).json(),
+      );
+      const note = noted.item.timeline.find((t) => t.kind === "note");
+      expect(note?.kind === "note" && note.body).toBe("Called the site manager");
+
+      // Ops can't refund (finance can), and money actions need an Idempotency-Key.
+      const amount = { amount: 2000, currency: "GHS" };
+      expect(
+        (
+          await req(
+            "POST",
+            `/ops/jobs/${completed.id}/refund`,
+            { amount, reason: { code: "quality" } },
+            ops,
+          )
+        ).status,
+      ).toBe(403);
+      expect(
+        (
+          await req(
+            "POST",
+            `/ops/jobs/${paid.id}/cancel`,
+            { reason: { code: "customer_request" } },
+            ops,
+          )
+        ).status,
+      ).toBe(400);
+
+      const cancelled = OpsJobMutation.parse(
+        await (
+          await req(
+            "POST",
+            `/ops/jobs/${paid.id}/cancel`,
+            { reason: { code: "customer_request" } },
+            ops,
+            {
+              "idempotency-key": `cancel-${paid.id}`,
+            },
+          )
+        ).json(),
+      );
+      expect(cancelled.item.header.status).toBe("cancelled");
+      expect(cancelled.item.header.money.refunded.amount).toBe(
+        cancelled.item.header.money.paid.amount,
+      );
+
+      const dry = OpsRefundResponse.parse(
+        await (
+          await req(
+            "POST",
+            `/ops/jobs/${completed.id}/refund?dryRun=1`,
+            { amount, reason: { code: "quality" } },
+            finance,
+          )
+        ).json(),
+      );
+      expect(dry.item).toBeNull();
+      expect(dry.preview.fromTasker.amount + dry.preview.fromCommission.amount).toBe(2000);
+      expect(dry.preview.fromTasker.amount).toBeGreaterThan(0);
+      const refund = () =>
+        req(
+          "POST",
+          `/ops/jobs/${completed.id}/refund`,
+          { amount, reason: { code: "quality" } },
+          finance,
+          {
+            "idempotency-key": `refund-${completed.id}`,
+          },
+        );
+      const r1 = OpsRefundResponse.parse(await (await refund()).json());
+      const r2 = OpsRefundResponse.parse(await (await refund()).json());
+      expect(r2.auditId).toBe(r1.auditId);
+      expect(r2.item?.header.money.refunded.amount).toBe(2000);
+
+      const repriced = OpsJobMutation.parse(
+        await (
+          await req(
+            "POST",
+            `/ops/jobs/${quoted.id}/adjust-price`,
+            {
+              price: { amount: 50000, currency: "GHS" },
+              reason: { code: "extra_work", note: "two extra rooms" },
+            },
+            finance,
+          )
+        ).json(),
+      );
+      expect(repriced.item.header.money.price?.amount).toBe(50000);
     }, 120_000);
 
     it("ranks candidates for a paid job and searches across jobs and people", async () => {
