@@ -13,12 +13,16 @@ import {
   ListAuditResponse,
   ListControlsResponse,
   ListJobsResponse,
+  ListOpsJobsResponse,
   ListSettingsResponse,
   ListSitesResponse,
   MeResponse,
+  OpsCandidatesResponse,
   OpsCounts,
   OpsDemoSeedResponse,
+  OpsJobDetail,
   OpsMe,
+  OpsSearchResponse,
   Payment,
   QuoteResponse,
   Session,
@@ -573,6 +577,136 @@ describe.skipIf(!enabled)("API against local Supabase", () => {
         await (await opsCall("POST", "/ops/demo/seed", undefined, token)).json(),
       );
       expect(seeded.created.businesses).toBe(seeded.alreadySeeded ? 0 : 6);
+    }, 120_000);
+  });
+
+  describe("operations console: jobs", () => {
+    const app2 = enabled ? createApp(depsFromEnv()) : null;
+    const req = (method: string, path: string, body?: unknown, token?: string) => {
+      if (!app2) throw new Error("integration tests need SUPABASE_URL");
+      return app2.request(path, {
+        method,
+        headers: {
+          ...(body === undefined ? {} : { "content-type": "application/json" }),
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+    };
+    /** A fresh demo staff session with the given role, 2FA passed. */
+    const staffSession = async (role: string) => {
+      const phone = `+23325${String(Math.floor(Math.random() * 1e7)).padStart(7, "0")}`;
+      await req("POST", "/auth/otp", { phone });
+      const token = Session.parse(
+        await (await req("POST", "/auth/verify", { phone, code: "123456" })).json(),
+      ).accessToken;
+      await req("POST", "/ops/demo/join", { role }, token);
+      await req("POST", "/ops/auth/2fa", { code: "123456" }, token);
+      return token;
+    };
+
+    it("lists, searches and filters every job; shows WK-48213's whole story", async () => {
+      const ops = await staffSession("ops");
+      await req("POST", "/ops/demo/seed", undefined, await staffSession("super_admin"));
+
+      const all = ListOpsJobsResponse.parse(
+        await (await req("GET", "/ops/jobs?limit=10", undefined, ops)).json(),
+      );
+      expect(all.total).toBeGreaterThan(150);
+      expect(all.items).toHaveLength(10);
+      expect(all.nextCursor).toBe("10");
+      const page2 = ListOpsJobsResponse.parse(
+        await (await req("GET", "/ops/jobs?limit=10&cursor=10", undefined, ops)).json(),
+      );
+      expect(page2.items[0]?.id).not.toBe(all.items[0]?.id);
+
+      const byCode = ListOpsJobsResponse.parse(
+        await (await req("GET", "/ops/jobs?q=WK-48213", undefined, ops)).json(),
+      );
+      expect(byCode.items.map((j) => j.ref)).toEqual(["WK-48213"]);
+      const byName = ListOpsJobsResponse.parse(
+        await (await req("GET", "/ops/jobs?q=Osu%20Short%20Lets&limit=100", undefined, ops)).json(),
+      );
+      expect(byName.items.length).toBeGreaterThanOrEqual(6);
+      const incidents = ListOpsJobsResponse.parse(
+        await (await req("GET", "/ops/jobs?flag=open_incident&limit=100", undefined, ops)).json(),
+      );
+      expect(incidents.total).toBeGreaterThan(0);
+      expect(incidents.items.every((j) => j.flags.includes("open_incident"))).toBe(true);
+      const disputed = ListOpsJobsResponse.parse(
+        await (await req("GET", "/ops/jobs?status=disputed&limit=100", undefined, ops)).json(),
+      );
+      expect(disputed.items.every((j) => j.status === "disputed")).toBe(true);
+
+      const id = byCode.items[0]?.id ?? "";
+      const detail = OpsJobDetail.parse(
+        await (await req("GET", `/ops/jobs/${id}`, undefined, ops)).json(),
+      );
+      expect(detail.header).toMatchObject({
+        ref: "WK-48213",
+        status: "confirmed",
+        simulated: true,
+        tasker: { name: "Ama Mensah" },
+        money: {
+          price: { amount: 38000 },
+          taskerPayout: { amount: 31350 },
+          paid: { amount: 38000 },
+        },
+      });
+      expect(
+        Object.fromEntries(detail.header.lines.map((l) => [l.description, l.quantity])),
+      ).toMatchObject({
+        "Standard clean, per room": 3,
+        Bathroom: 2,
+        Kitchen: 1,
+        "Change bed linen": 2,
+        "Inside the fridge": 1,
+      });
+      expect(detail.header.customer.phone).toMatch(/•• •••/);
+      const kinds = new Set(detail.timeline.map((t) => t.kind));
+      for (const k of ["event", "payment", "photo", "checkin", "rating", "payout"])
+        expect(kinds.has(k as never)).toBe(true);
+      const times = detail.timeline.map((t) => t.at);
+      expect(times).toEqual([...times].sort());
+      expect(detail.can.refund).toMatchObject({ allowed: false });
+      expect(detail.can.note).toEqual({ allowed: true });
+
+      const finance = await staffSession("finance");
+      const asFinance = OpsJobDetail.parse(
+        await (await req("GET", `/ops/jobs/${id}`, undefined, finance)).json(),
+      );
+      expect(asFinance.can.refund).toEqual({ allowed: true });
+      expect(asFinance.header.customer.phone).toMatch(/^\+233\d{9}$/);
+    }, 120_000);
+
+    it("ranks candidates for a paid job and searches across jobs and people", async () => {
+      const ops = await staffSession("ops");
+      const paid = ListOpsJobsResponse.parse(
+        await (await req("GET", "/ops/jobs?status=paid&limit=1", undefined, ops)).json(),
+      );
+      const jobId = paid.items[0]?.id;
+      if (!jobId) throw new Error("seed has no paid job");
+      const ranked = OpsCandidatesResponse.parse(
+        await (await req("GET", `/ops/jobs/${jobId}/candidates`, undefined, ops)).json(),
+      );
+      expect(ranked.total).toBeGreaterThan(5);
+      const scores = ranked.items.map((c) => c.score);
+      expect(scores).toEqual([...scores].sort((a, b) => b - a));
+      expect(ranked.items[0]?.reasons.length).toBeGreaterThan(0);
+      expect(ranked.items[0]?.zoneMatch).toBe(true);
+
+      const found = OpsSearchResponse.parse(
+        await (await req("GET", "/ops/search?q=48213", undefined, ops)).json(),
+      );
+      expect(found.jobs.map((j) => j.ref)).toContain("WK-48213");
+      const ama = OpsSearchResponse.parse(
+        await (await req("GET", "/ops/search?q=Ama%20Mensah", undefined, ops)).json(),
+      );
+      expect(ama.people.find((p) => p.name === "Ama Mensah")?.roles).toContain("tasker");
+      const biz = OpsSearchResponse.parse(
+        await (await req("GET", "/ops/search?q=Labone%20Dental", undefined, ops)).json(),
+      );
+      expect(biz.businesses.map((b) => b.name)).toContain("Labone Dental Clinic");
     }, 120_000);
   });
 });

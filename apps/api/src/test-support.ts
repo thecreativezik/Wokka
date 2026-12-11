@@ -357,6 +357,12 @@ export function fakeDeps(overrides: Partial<Deps> = {}) {
     payments: paymentsStore,
     lifecycle: fakeLifecycle(),
     ops: fakeOps(),
+    // The ops jobs reader is exercised against the real database in integration tests.
+    opsJobs: new Proxy({} as Deps["opsJobs"], {
+      get: () => async () => {
+        throw new Error("ops jobs reader not faked in unit tests");
+      },
+    }),
     demo: null,
     gateway: null,
     paymentEmailDomain: "customers.wokka.invalid",
