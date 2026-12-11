@@ -302,6 +302,11 @@ export const CancelReason = z.enum([
 ]);
 export const RefundReason = z.enum(["quality", "no_show", "damage", "goodwill", "other"]);
 export const PriceReason = z.enum(["quote_error", "extra_work", "discount", "other"]);
+export type ReassignReason = z.infer<typeof ReassignReason>;
+export type StandbyReason = z.infer<typeof StandbyReason>;
+export type CancelReason = z.infer<typeof CancelReason>;
+export type RefundReason = z.infer<typeof RefundReason>;
+export type PriceReason = z.infer<typeof PriceReason>;
 
 /** Human wording for every reason code, so the console's selects and the audit log agree. */
 export const REASON_LABELS: Record<string, string> = {

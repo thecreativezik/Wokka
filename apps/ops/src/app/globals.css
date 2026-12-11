@@ -2245,3 +2245,71 @@ fieldset.tlf {
   padding: 0;
   min-inline-size: 0;
 }
+
+/* Job dialogs */
+.dlg-err {
+  font-size: 13px;
+  color: var(--bad);
+}
+.field .hint {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.split-money .split-note {
+  font-size: 12px;
+  color: #6d28d9;
+}
+.sheet .sheet-sub {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+  margin-top: 2px;
+}
+.sheet .sheet-wait {
+  padding: 16px 0;
+  font-size: 13px;
+}
+.sheet .sheet-reason {
+  display: grid;
+  gap: 16px;
+  padding: 16px 0 4px;
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+}
+.cand.pick {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 12px 10px;
+  border-radius: 0;
+  transition: background-color 120ms ease-out;
+}
+.cand.pick:first-child {
+  border-top: 0;
+}
+.cand.pick[aria-pressed="true"] {
+  background: var(--brand-50);
+  box-shadow: inset 2px 0 0 var(--brand);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cand.pick:hover:not([aria-pressed="true"]) {
+    background: #f8fafc;
+  }
+}
+.cand .cand-main {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.cand .cand-main b {
+  font-weight: 600;
+}
+.cand .cand-main .flagdot {
+  font-size: 11px;
+}
