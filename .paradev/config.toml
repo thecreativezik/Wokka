@@ -1,5 +1,6 @@
 # Paradev workspace config. See docs/rebuild-plan.md section 6.
-# Each workspace gets a pair of ports: web (Next.js, apps/web) and api (Hono, apps/api).
+# Each workspace gets three ports: web (Next.js, apps/web), api (Hono, apps/api) and ops
+# (Next.js, apps/ops, the staff console).
 
 [install]
 run = ["pnpm install --frozen-lockfile"]
@@ -26,4 +27,9 @@ preview = true
 [ports.api]
 default = 8787
 label = "API"
+preview = true
+
+[ports.ops]
+default = 3100
+label = "Ops console"
 preview = true

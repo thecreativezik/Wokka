@@ -18,6 +18,7 @@
       "passThroughEnv": [
         "WEB_PORT",
         "API_PORT",
+        "OPS_PORT",
         "WEB_ORIGIN",
         "NEXT_PUBLIC_API_URL",
         "SUPABASE_URL",

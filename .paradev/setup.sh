@@ -34,5 +34,5 @@ fi
 
 # Anything but "cloud" is a local workspace (SUPERSET_ENV is not always "local" there).
 if [ "${SUPERSET_ENV:-}" != "cloud" ]; then
-  echo "Ports for this workspace: web $(node .paradev/port.mjs get web), api $(node .paradev/port.mjs get api)"
+  echo "Ports for this workspace: web $(node .paradev/port.mjs get web), api $(node .paradev/port.mjs get api), ops $(node .paradev/port.mjs get ops)"
 fi
