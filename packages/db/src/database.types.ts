@@ -91,6 +91,60 @@ export type Database = {
           },
         ];
       };
+      audit_log: {
+        Row: {
+          action: string;
+          actor_role: Database["public"]["Enums"]["staff_role"] | null;
+          actor_user_id: string | null;
+          at: string;
+          changes: NonNullable<Json>;
+          entity_id: string | null;
+          entity_type: string;
+          id: number;
+          reason_code: string | null;
+          reason_note: string | null;
+          request_id: string | null;
+          simulated: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_role?: Database["public"]["Enums"]["staff_role"] | null;
+          actor_user_id?: string | null;
+          at?: string;
+          changes?: NonNullable<Json>;
+          entity_id?: string | null;
+          entity_type: string;
+          id?: never;
+          reason_code?: string | null;
+          reason_note?: string | null;
+          request_id?: string | null;
+          simulated?: boolean;
+        };
+        Update: {
+          action?: string;
+          actor_role?: Database["public"]["Enums"]["staff_role"] | null;
+          actor_user_id?: string | null;
+          at?: string;
+          changes?: NonNullable<Json>;
+          entity_id?: string | null;
+          entity_type?: string;
+          id?: never;
+          reason_code?: string | null;
+          reason_note?: string | null;
+          request_id?: string | null;
+          simulated?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_actor_user_id_fkey";
+            columns: ["actor_user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       business_members: {
         Row: {
           business_id: string;
@@ -143,6 +197,7 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           id: string;
+          is_demo: boolean;
           name: string;
           phone: string | null;
           updated_at: string;
@@ -152,6 +207,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           id?: string;
+          is_demo?: boolean;
           name: string;
           phone?: string | null;
           updated_at?: string;
@@ -160,6 +216,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           id?: string;
+          is_demo?: boolean;
           name?: string;
           phone?: string | null;
           updated_at?: string;
@@ -514,6 +571,7 @@ export type Database = {
           customer_notes: string | null;
           customer_user_id: string;
           id: string;
+          is_demo: boolean;
           price_pesewas: number | null;
           quote_expires_at: string | null;
           rate_card_id: string | null;
@@ -540,6 +598,7 @@ export type Database = {
           customer_notes?: string | null;
           customer_user_id: string;
           id?: string;
+          is_demo?: boolean;
           price_pesewas?: number | null;
           quote_expires_at?: string | null;
           rate_card_id?: string | null;
@@ -565,6 +624,7 @@ export type Database = {
           customer_notes?: string | null;
           customer_user_id?: string;
           id?: string;
+          is_demo?: boolean;
           price_pesewas?: number | null;
           quote_expires_at?: string | null;
           rate_card_id?: string | null;
@@ -1193,6 +1253,107 @@ export type Database = {
         };
         Relationships: [];
       };
+      settings: {
+        Row: {
+          description: string | null;
+          key: string;
+          kind: string;
+          label: string;
+          placeholder: boolean;
+          unit: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          value: NonNullable<Json>;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          description?: string | null;
+          key: string;
+          kind: string;
+          label: string;
+          placeholder?: boolean;
+          unit?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          value: NonNullable<Json>;
+          version?: number;
+        };
+        Update: {
+          description?: string | null;
+          key?: string;
+          kind?: string;
+          label?: string;
+          placeholder?: boolean;
+          unit?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          value?: NonNullable<Json>;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "settings_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      settings_versions: {
+        Row: {
+          audit_id: number | null;
+          changed_at: string;
+          changed_by: string | null;
+          id: number;
+          key: string;
+          value: NonNullable<Json>;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          audit_id?: number | null;
+          changed_at?: string;
+          changed_by?: string | null;
+          id?: never;
+          key: string;
+          value: NonNullable<Json>;
+          version: number;
+        };
+        Update: {
+          audit_id?: number | null;
+          changed_at?: string;
+          changed_by?: string | null;
+          id?: never;
+          key?: string;
+          value?: NonNullable<Json>;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "settings_versions_audit_id_fkey";
+            columns: ["audit_id"];
+            isOneToOne: false;
+            referencedRelation: "audit_log";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "settings_versions_changed_by_fkey";
+            columns: ["changed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "settings_versions_key_fkey";
+            columns: ["key"];
+            isOneToOne: false;
+            referencedRelation: "settings";
+            referencedColumns: ["key"];
+          },
+        ];
+      };
       sites: {
         Row: {
           access_notes: string | null;
@@ -1260,6 +1421,85 @@ export type Database = {
             columns: ["zone_id"];
             isOneToOne: false;
             referencedRelation: "zones";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      staff_members: {
+        Row: {
+          created_at: string;
+          invited_by: string | null;
+          last_seen_at: string | null;
+          role: Database["public"]["Enums"]["staff_role"];
+          status: Database["public"]["Enums"]["staff_status"];
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          invited_by?: string | null;
+          last_seen_at?: string | null;
+          role: Database["public"]["Enums"]["staff_role"];
+          status?: Database["public"]["Enums"]["staff_status"];
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          invited_by?: string | null;
+          last_seen_at?: string | null;
+          role?: Database["public"]["Enums"]["staff_role"];
+          status?: Database["public"]["Enums"]["staff_status"];
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "staff_members_invited_by_fkey";
+            columns: ["invited_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "staff_members_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      staff_sessions: {
+        Row: {
+          expires_at: string;
+          method: string;
+          session_id: string;
+          user_id: string;
+          verified_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          expires_at: string;
+          method: string;
+          session_id: string;
+          user_id: string;
+          verified_at?: string;
+        };
+        Update: {
+          expires_at?: string;
+          method?: string;
+          session_id?: string;
+          user_id?: string;
+          verified_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "staff_sessions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
@@ -1333,6 +1573,7 @@ export type Database = {
           completed_jobs: number;
           created_at: string;
           id: string;
+          is_demo: boolean;
           status: Database["public"]["Enums"]["tasker_status"];
           updated_at: string;
           user_id: string;
@@ -1344,6 +1585,7 @@ export type Database = {
           completed_jobs?: number;
           created_at?: string;
           id?: string;
+          is_demo?: boolean;
           status?: Database["public"]["Enums"]["tasker_status"];
           updated_at?: string;
           user_id: string;
@@ -1354,6 +1596,7 @@ export type Database = {
           completed_jobs?: number;
           created_at?: string;
           id?: string;
+          is_demo?: boolean;
           status?: Database["public"]["Enums"]["tasker_status"];
           updated_at?: string;
           user_id?: string;
@@ -1509,6 +1752,63 @@ export type Database = {
         };
         Returns: string;
       };
+      demo_create_job_story: {
+        Args: { p_job: Json; p_lines: Json; p_steps: Json };
+        Returns: string;
+      };
+      ops_set_staff: {
+        Args: {
+          p_by: string;
+          p_reason_code: string;
+          p_reason_note: string;
+          p_role: Database["public"]["Enums"]["staff_role"];
+          p_status: Database["public"]["Enums"]["staff_status"];
+          p_user_id: string;
+        };
+        Returns: {
+          created_at: string;
+          invited_by: string | null;
+          last_seen_at: string | null;
+          role: Database["public"]["Enums"]["staff_role"];
+          status: Database["public"]["Enums"]["staff_status"];
+          updated_at: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "staff_members";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      ops_update_setting: {
+        Args: {
+          p_expected_version: number;
+          p_key: string;
+          p_reason_code: string;
+          p_reason_note: string;
+          p_staff_user_id: string;
+          p_value: Json;
+        };
+        Returns: {
+          description: string | null;
+          key: string;
+          kind: string;
+          label: string;
+          placeholder: boolean;
+          unit: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          value: NonNullable<Json>;
+          version: number;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "settings";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       replace_no_show: {
         Args: {
           p_actor_kind: Database["public"]["Enums"]["actor_kind"];
@@ -1551,6 +1851,7 @@ export type Database = {
           customer_notes: string | null;
           customer_user_id: string;
           id: string;
+          is_demo: boolean;
           price_pesewas: number | null;
           quote_expires_at: string | null;
           rate_card_id: string | null;
@@ -1606,6 +1907,8 @@ export type Database = {
         | "per_item"
         | "per_hour";
       rating_direction: "customer_to_tasker" | "tasker_to_customer";
+      staff_role: "super_admin" | "ops" | "finance" | "support" | "read_only";
+      staff_status: "invited" | "active" | "suspended";
       tasker_status: "applicant" | "vetting" | "active" | "suspended" | "offboarded";
     };
     CompositeTypes: {
@@ -1760,6 +2063,8 @@ export const Constants = {
         "per_hour",
       ],
       rating_direction: ["customer_to_tasker", "tasker_to_customer"],
+      staff_role: ["super_admin", "ops", "finance", "support", "read_only"],
+      staff_status: ["invited", "active", "suspended"],
       tasker_status: ["applicant", "vetting", "active", "suspended", "offboarded"],
     },
   },

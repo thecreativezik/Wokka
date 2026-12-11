@@ -7,6 +7,7 @@ export * from "./enums";
 export * from "./health";
 export * from "./invoices";
 export * from "./jobs";
+export * from "./ops";
 export * from "./payments";
 export * from "./quotes";
 export * from "./routes";

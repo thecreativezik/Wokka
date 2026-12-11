@@ -29,6 +29,8 @@ const pairs = {
   incident_status: contracts.IncidentStatus,
   photo_kind: contracts.PhotoKind,
   rating_direction: contracts.RatingDirection,
+  staff_role: contracts.StaffRole,
+  staff_status: contracts.StaffStatus,
 };
 
 function pgEnums(): Map<string, string[]> {

@@ -340,4 +340,45 @@ do $$ begin
 end $$;
 commit;
 
+-- ---------- ops foundation ----------
+do $$
+declare
+  v_set public.settings;
+  v_job uuid;
+  v_rule uuid := (select id from public.commission_rules where kind = 'one_off_individual' and valid_to is null);
+  v_t0 timestamptz := '2026-11-20 08:00:00+00';
+begin
+  perform public.ops_set_staff('00000000-0000-0000-0000-0000000000a1', 'super_admin', 'active', null, 'bootstrap', null);
+  assert (select role from public.staff_members where user_id = '00000000-0000-0000-0000-0000000000a1') = 'super_admin', 'staff added';
+  assert (select action from public.audit_log where entity_type = 'staff') = 'staff.add', 'staff change audited';
+  v_set := public.ops_update_setting('quote.hold_minutes', '45', 1, '00000000-0000-0000-0000-0000000000a1', 'decided', 'pilot');
+  assert v_set.version = 2 and not v_set.placeholder, 'setting versioned';
+  assert (select changes -> 0 ->> 'after' from public.audit_log where entity_id = 'quote.hold_minutes') = '45', 'audited';
+  assert (select audit_id from public.settings_versions where key = 'quote.hold_minutes' and version = 2) is not null, 'history linked to audit';
+  perform pg_temp.expect_error($q$select public.ops_update_setting('quote.hold_minutes', '30', 1, null, null, null)$q$, '%changed since you loaded it%');
+  perform pg_temp.expect_error($q$delete from public.audit_log$q$, '%append-only%');
+
+  -- Demo story with a pinned clock.
+  v_job := public.demo_create_job_story(
+    jsonb_build_object('customer_user_id', '00000000-0000-0000-0000-0000000000b1', 'business_id', '00000000-0000-0000-0000-00000000b001',
+      'site_id', '00000000-0000-0000-0000-00000000b002', 'category_id', (select id from public.service_categories where code = 'cleaning_regular'),
+      'zone_id', (select id from public.zones where code = 'osu'), 'scheduled_start', '2026-11-21 09:00:00+00',
+      'rate_card_id', (select id from public.rate_cards where status = 'active'), 'price', 6000, 'booked_at', v_t0, 'actor_kind', 'business_member'),
+    jsonb_build_array(jsonb_build_object('rate_item_id', (select id from public.rate_items where code = 'standard_room'),
+      'description', 'Room', 'unit', 'per_room', 'quantity', 1, 'unit_price_pesewas', 6000, 'total_pesewas', 6000)),
+    jsonb_build_array(
+      jsonb_build_object('do', 'pay', 'at', v_t0 + interval '10 minutes', 'fail_first', true),
+      jsonb_build_object('do', 'assign', 'at', v_t0 + interval '30 minutes', 'tasker', '00000000-0000-0000-0000-0000000000d2', 'rule', v_rule, 'commission', 1050, 'payout', 4950),
+      jsonb_build_object('do', 'check_in', 'at', '2026-11-21 08:58:00+00', 'photos', jsonb_build_array('https://example.com/b.jpg')),
+      jsonb_build_object('do', 'complete', 'at', '2026-11-21 11:30:00+00'),
+      jsonb_build_object('do', 'confirm', 'at', '2026-11-21 12:05:00+00', 'score', 4, 'actor_kind', 'business_member')));
+  assert (select is_demo and status = 'confirmed' from public.jobs where id = v_job), 'demo job confirmed';
+  assert (select min(created_at) from public.job_events where job_id = v_job) = v_t0, 'booking stamped with the story time';
+  assert (select created_at from public.job_events where job_id = v_job and to_status = 'confirmed') = '2026-11-21 12:05:00+00', 'confirm stamped';
+  assert (select array_agg(status::text order by created_at) from public.payments where job_id = v_job) = array['failed', 'succeeded'], 'failed then paid';
+  assert (select occurred_at from public.ledger_transactions where job_id = v_job) = v_t0 + interval '10 minutes', 'ledger dated';
+  assert (select created_at from public.payouts where job_id = v_job) = '2026-11-21 12:05:00+00', 'payout dated';
+  assert app.now() > '2026-12-01', 'clock released after the story';
+end $$;
+
 \echo 'ALL CHECKS PASSED'
