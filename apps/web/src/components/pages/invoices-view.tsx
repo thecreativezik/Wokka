@@ -1,6 +1,7 @@
 "use client";
 
-import { PopoverTrigger } from "@ui-sdk/react/popover";
+import { DialogTrigger } from "@ui-sdk/react/dialog";
+
 import type { InvoiceDetail, InvoiceStatus } from "@wokka/contracts";
 import { dayShort, ghs, localDate } from "@/lib/format";
 import { useShell } from "../shell/shell";
@@ -64,7 +65,7 @@ export function InvoicesView({ invoices }: { invoices: InvoiceDetail[] }) {
                 </summary>
                 <div className="statement-lines">
                   {inv.lines.map((l) => (
-                    <PopoverTrigger
+                    <DialogTrigger
                       key={l.jobId}
                       controller={jobPop}
                       payload={l.jobId}
@@ -79,7 +80,7 @@ export function InvoicesView({ invoices }: { invoices: InvoiceDetail[] }) {
                         <span>{l.site.name}</span>
                       </span>
                       <span className="amount">{ghs(l.total)}</span>
-                    </PopoverTrigger>
+                    </DialogTrigger>
                   ))}
                 </div>
               </details>

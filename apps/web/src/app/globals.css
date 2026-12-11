@@ -2,6 +2,7 @@
 @import "tailwindcss";
 @import "./board.css";
 @import "./booking.css";
+@import "./visit.css";
 
 /* ───────────── Tokens (light only) ───────────── */
 @theme {

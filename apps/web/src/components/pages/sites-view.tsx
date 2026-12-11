@@ -15,7 +15,7 @@ import type { Site, Zone } from "@wokka/contracts";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { saveSite } from "@/lib/actions";
-import { Head } from "../board/job-panel";
+import { Head } from "../board/pop-head";
 import { useShell } from "../shell/shell";
 import { ChevronDown, PlusIcon, Spinner } from "../ui";
 

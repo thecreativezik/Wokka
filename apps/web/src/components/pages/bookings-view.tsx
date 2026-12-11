@@ -1,6 +1,7 @@
 "use client";
 
-import { PopoverTrigger } from "@ui-sdk/react/popover";
+import { DialogTrigger } from "@ui-sdk/react/dialog";
+
 import type { ListJobsResponse } from "@wokka/contracts";
 import Link from "next/link";
 import { useState } from "react";
@@ -58,7 +59,7 @@ export function BookingsView({ view, first }: { view: View; first: ListJobsRespo
           items.map((j) => {
             const date = localDate(j.scheduledStart);
             return (
-              <PopoverTrigger
+              <DialogTrigger
                 key={j.id}
                 controller={jobPop}
                 payload={j.id}
@@ -92,7 +93,7 @@ export function BookingsView({ view, first }: { view: View; first: ListJobsRespo
                   <StatusBadge job={j} />
                 </span>
                 <span className="amount">{ghs(j.total)}</span>
-              </PopoverTrigger>
+              </DialogTrigger>
             );
           })
         ) : (

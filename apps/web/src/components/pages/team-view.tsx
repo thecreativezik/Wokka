@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { changeTeammate, inviteTeammate } from "@/lib/actions";
 import { formatPhone } from "@/lib/format";
-import { Head } from "../board/job-panel";
+import { Head } from "../board/pop-head";
 import { useShell } from "../shell/shell";
 import { Avatar, PlusIcon, Spinner } from "../ui";
 

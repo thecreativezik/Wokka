@@ -1,24 +1,17 @@
 "use client";
 
 import { createDialogController, DialogTrigger } from "@ui-sdk/react/dialog";
-import {
-  createPopoverController,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@ui-sdk/react/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import type { AppConfig, BusinessSummary, Site } from "@wokka/contracts";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useState } from "react";
 import { loadSampleBusiness, logOut } from "@/lib/actions";
 import { formatPhone } from "@/lib/format";
-import { JobPanel } from "../board/job-panel";
 import { type BookController, BookingDialog } from "../booking/booking-dialog";
 import type { BookingPayload } from "../booking/flow";
 import { Avatar, CheckIcon, ChevronDown, PlusIcon, Spinner } from "../ui";
-
-type JobController = ReturnType<typeof createPopoverController<string>>;
+import { type VisitController, VisitDrawer } from "../visit/visit-drawer";
 
 export type ShellUser = { fullName: string | null; phone: string | null; photoUrl: string | null };
 
@@ -30,7 +23,7 @@ type ShellValue = {
   demo: AppConfig["demo"];
   /** The live booking rules from GET /config. */
   rules: AppConfig["booking"];
-  jobPop: JobController;
+  jobPop: VisitController;
   bookPop: BookController;
 };
 
@@ -65,7 +58,7 @@ export function Shell({
   businesses: BusinessSummary[];
   children: React.ReactNode;
 }) {
-  const [jobPop] = useState(() => createPopoverController<string>());
+  const [jobPop] = useState(() => createDialogController<string>());
   const [bookPop] = useState(() => createDialogController<BookingPayload>());
   const pathname = usePathname();
   const base = `/b/${business.id}`;
@@ -135,28 +128,7 @@ export function Shell({
 
       {children}
 
-      <Popover controller={jobPop} presentation="auto">
-        <PopoverContent<string>
-          className="pop"
-          side="right"
-          align="start"
-          sideOffset={8}
-          collisionPadding={16}
-        >
-          {(state) =>
-            state.payload ? (
-              <JobPanel
-                key={state.payload}
-                jobId={state.payload}
-                today={today}
-                userPhone={user.phone}
-                demo={demo}
-                close={() => jobPop.close()}
-              />
-            ) : null
-          }
-        </PopoverContent>
-      </Popover>
+      <VisitDrawer controller={jobPop} today={today} userPhone={user.phone} demo={demo} />
       <BookingDialog
         controller={bookPop}
         sites={sites}

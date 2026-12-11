@@ -2,7 +2,6 @@
 
 import { DialogTrigger } from "@ui-sdk/react/dialog";
 
-import { PopoverTrigger } from "@ui-sdk/react/popover";
 import type { JobSummary, Site } from "@wokka/contracts";
 import Link from "next/link";
 import {
@@ -62,7 +61,7 @@ export function Board(d: BoardData) {
       : `${d.weekJobs.filter((j) => j.status !== "cancelled").length} visits ${d.week < 0 ? "that week" : "booked that week"}`;
 
   const jobTrigger = (j: JobSummary, wide = false) => (
-    <PopoverTrigger
+    <DialogTrigger
       key={j.id}
       controller={jobPop}
       payload={j.id}
@@ -75,7 +74,7 @@ export function Board(d: BoardData) {
       <p className="p">
         {j.tasker ? (wide ? j.tasker.name : firstName(j.tasker.name)) : STATUS[j.status].label}
       </p>
-    </PopoverTrigger>
+    </DialogTrigger>
   );
 
   return (
@@ -150,13 +149,13 @@ export function Board(d: BoardData) {
                   {j.category.name} · {timeRange(j)}
                 </p>
               </div>
-              <PopoverTrigger controller={jobPop} payload={j.id} className="btn btn-ghost btn-sm">
+              <DialogTrigger controller={jobPop} payload={j.id} className="btn btn-ghost btn-sm">
                 Details
-              </PopoverTrigger>
+              </DialogTrigger>
             </div>
           ))}
           {d.needs.map((j) => (
-            <PopoverTrigger key={j.id} controller={jobPop} payload={j.id} className="need">
+            <DialogTrigger key={j.id} controller={jobPop} payload={j.id} className="need">
               <span className="need-k">{j.status === "quoted" ? "Pay" : "Rate"}</span>
               <span className="tx">
                 <p className="t">
@@ -170,7 +169,7 @@ export function Board(d: BoardData) {
                 </p>
               </span>
               <ChevronRight />
-            </PopoverTrigger>
+            </DialogTrigger>
           ))}
           {!d.needs.length && !d.live.length ? (
             <div className="all-clear surface">

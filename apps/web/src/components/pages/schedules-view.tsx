@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 import { changeSchedule, createSchedule, loadCatalogue } from "@/lib/actions";
 import { addDays, dayShort, ghs, localDate, localTime } from "@/lib/format";
 import { Choice, Stepper } from "../board/controls";
-import { Head } from "../board/job-panel";
+import { Head } from "../board/pop-head";
 import { catalogueCache, DEFAULTS, hoursFor } from "../booking/flow";
 import { useShell } from "../shell/shell";
 import { PlusIcon, Spinner } from "../ui";
