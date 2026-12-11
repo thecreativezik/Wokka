@@ -89,6 +89,15 @@ Personal data in exports (phones, names) is masked unless the role is super_admi
 | Money | `refunds`, payout retry fields, `reconciliation_runs` and `reconciliation_items`, protection-fund postings (a share of each commission, as a setting), a `vetting_costs` expense account, a manual-expense function |
 | Reports | SQL views: daily metrics, cohort repeat, tasker reliability, zone economics |
 
+**Tasker vetting decisions (Isaac, Dec 11):**
+- The police-check fee is free for the first group of workers (Wokka absorbs it). Later workers repay it from their first payouts, through a recovery posting.
+- Unattended work needs a clear check plus 5 clean jobs; the 5 is a setting.
+- Check records (outcome and reference only) are deleted 24 months after offboarding.
+- Routes: self_supplied (Wokka pays) and agency_attested. CID employment vetting waits for the lawyer.
+- Worker onboarding in WhatsApp comes after the agent work. The console comes first, and shows these states from the demo data.
+
+Demo seed scripts: `docs/demo-scenarios.md`.
+
 Privacy rules carry over: no offence details are stored, certificate scans are deleted after verification, and personal data is masked in exports by role.
 
 ## 5. API (contracts in `packages/contracts/src/ops/`)
@@ -187,5 +196,5 @@ Each phase starts with its contracts, then the API, then the screens, and is ver
 2. 2FA with an authenticator app (Google Authenticator, Authy and so on) for all staff: OK?
 3. The first staff: Isaac and the co-founder as `super_admin`. Any other roles needed now?
 4. The protection-fund share of each commission (a placeholder setting until you decide).
-5. Build order as above, or move something up? (Phase 5 includes the Team, Schedules and Invoices backends the business dashboard is already waiting on. They could also be done first, before the console, if you'd rather finish the business dashboard.)
+5. ~~Build order?~~ Decided: the console comes first (Isaac, Dec 11). The Team, Schedules and Invoices backends arrive in phase 5.
 6. ~~Commits?~~ The standing rule applies: commit in small steps and push after every commit, staging only console and backend paths.
