@@ -36,6 +36,13 @@ describe("demo mode switch", () => {
   it("GET /config reports it, and demo routes don't exist when it's off", async () => {
     const { call } = testApp();
     expect(AppConfig.parse(await (await call("GET", "/config", undefined, null)).json())).toEqual({
+      booking: {
+        minLeadMinutes: 120,
+        maxDaysAhead: 60,
+        earliestStartHour: 7,
+        latestStartHour: 18,
+        quoteHoldMinutes: 60,
+      },
       demoMode: false,
       demo: null,
     });

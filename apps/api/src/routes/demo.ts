@@ -4,14 +4,16 @@ import { demoPhoto } from "../demo/images";
 import { splitPriceForTasker } from "../demo/setup";
 import { HttpError, notFound } from "../errors";
 import { mount } from "../http";
-import { assertDispatchOpen } from "../ops/live-settings";
+import { assertDispatchOpen, liveSettings } from "../ops/live-settings";
 import type { Actor, Deps } from "../store/types";
 import { bookerRole } from "./jobs";
 
 export function registerConfigRoute(app: Hono, deps: Deps) {
   mount(app, deps, routes.config, async (): Promise<AppConfig> => {
     const demo = deps.demo;
+    const live = await liveSettings(deps);
     return {
+      booking: { ...live.booking, quoteHoldMinutes: live.quoteHoldMinutes },
       demoMode: demo !== null,
       demo: demo
         ? {

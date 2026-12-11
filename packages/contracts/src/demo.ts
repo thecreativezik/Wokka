@@ -2,10 +2,23 @@ import { z } from "zod";
 import { Id, Phone } from "./common";
 
 /**
- * GET /config — public facts the web app needs at startup. `demo` is non-null only when the API
+ * GET /config — public facts the web app needs at startup: the live booking rules, and `demo`,
+ * which is non-null only when the API
  * runs in demo mode (local development; impossible in production).
  */
 export const AppConfig = z.object({
+  /**
+   * The booking rules ops currently set (console settings). The time picker should follow these;
+   * the API still enforces them (too_soon, too_far_ahead, outside_hours).
+   */
+  booking: z.object({
+    minLeadMinutes: z.number().int().nonnegative(),
+    maxDaysAhead: z.number().int().positive(),
+    /** Accra local hours (UTC+0). */
+    earliestStartHour: z.number().int().min(0).max(23),
+    latestStartHour: z.number().int().min(0).max(23),
+    quoteHoldMinutes: z.number().int().positive(),
+  }),
   demoMode: z.boolean(),
   demo: z
     .object({
